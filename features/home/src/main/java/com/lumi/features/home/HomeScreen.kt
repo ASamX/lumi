@@ -1,0 +1,382 @@
+package com.lumi.features.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lumi.core.common.LumiDates
+import com.lumi.core.designsystem.component.EstimateBadge
+import com.lumi.core.designsystem.component.LumiCard
+import com.lumi.core.designsystem.component.LumiPrimaryButton
+import com.lumi.core.designsystem.component.LumiRobot
+import com.lumi.core.designsystem.component.LumiSecondaryButton
+import com.lumi.core.designsystem.component.LumiTextButton
+import com.lumi.core.designsystem.component.SelectChip
+import com.lumi.core.designsystem.theme.LocalLumiStrings
+import com.lumi.domain.model.CyclePhase
+import com.lumi.domain.model.EstimateConfidence
+import com.lumi.domain.model.Language
+import com.lumi.domain.model.LumiState
+import com.lumi.domain.model.Mood
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val extra by viewModel.extra.collectAsStateWithLifecycle()
+    val strings = LocalLumiStrings.current
+    val locale = if (state.language == Language.ARABIC) Locale("ar") else Locale.ENGLISH
+
+    var showTalk by remember { mutableStateOf(false) }
+    var showCare by remember { mutableStateOf(false) }
+    var showPeriodDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+    ) {
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = when (state.partOfDay) {
+                0 -> strings.goodMorning
+                1 -> strings.goodAfternoon
+                else -> strings.goodEvening
+            },
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Spacer(Modifier.height(12.dp))
+
+        // Lumi hero
+        LumiCard {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                LumiRobot(state = state.lumiState, size = 170.dp)
+                Spacer(Modifier.height(12.dp))
+                LumiPrimaryButton(
+                    text = strings.talkToLumi,
+                    onClick = {
+                        viewModel.setLumiState(LumiState.GREETING)
+                        showTalk = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Cycle estimate
+        LumiCard {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(text = strings.cycleCardTitle, style = MaterialTheme.typography.titleLarge)
+                    if (state.estimate.hasData) EstimateBadge(strings.estimateOnly)
+                }
+                Spacer(Modifier.height(10.dp))
+                if (!state.estimate.hasData) {
+                    Text(text = strings.noDataTitle, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = strings.noDataBody,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    val days = state.estimate.daysUntilNext?.toInt() ?: 0
+                    Text(
+                        text = if (state.estimate.isLate) strings.lateBy(days) else strings.expectedIn(days),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    state.estimate.nextPeriodStart?.let { next ->
+                        Text(
+                            text = LumiDates.formatFull(next, locale),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = phaseLabel(state.estimate.phase, strings),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    state.estimate.pmsWindowStart?.let { pms ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = strings.pmsAround(LumiDates.formatShort(pms, locale)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                LumiSecondaryButton(
+                    text = strings.addLastPeriod,
+                    onClick = { showPeriodDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = strings.estimateNote,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Quick check-in
+        LumiCard {
+            Column {
+                Text(text = strings.checkInTitle, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Mood.entries.forEach { mood ->
+                        SelectChip(
+                            text = moodLabel(mood, strings),
+                            selected = state.todayMood == mood,
+                            onClick = { viewModel.saveMood(mood) }
+                        )
+                    }
+                }
+                if (extra.checkInSaved) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = strings.checkInSaved,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Suggestion
+        state.suggestion?.let { item ->
+            LumiCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+                Column {
+                    Text(text = strings.suggestionTitle, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = item.name(state.language),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = item.quantity(state.language),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = item.why(state.language),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        LumiSecondaryButton(
+            text = strings.takeCare,
+            onClick = { showCare = true },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(28.dp))
+    }
+
+    if (showTalk) {
+        ModalBottomSheet(
+            onDismissRequest = { showTalk = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            TalkSheet(
+                messages = extra.messages,
+                onSend = viewModel::talk,
+                lumiState = state.lumiState,
+                language = state.language
+            )
+        }
+    }
+
+    if (showCare) {
+        ModalBottomSheet(
+            onDismissRequest = { showCare = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            CareSheet()
+        }
+    }
+
+    if (showPeriodDialog) {
+        PeriodDialog(
+            onDismiss = { showPeriodDialog = false },
+            onConfirm = { date ->
+                viewModel.addLastPeriodStart(date)
+                showPeriodDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun TalkSheet(
+    messages: List<com.lumi.domain.model.LumiMessage>,
+    onSend: (String) -> Unit,
+    lumiState: LumiState,
+    language: Language
+) {
+    val strings = LocalLumiStrings.current
+    var input by remember { mutableStateOf("") }
+    Column(modifier = Modifier.padding(20.dp)) {
+        Text(text = strings.lumiSheetTitle, style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = strings.lumiOfflineNote,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            LumiRobot(state = lumiState, size = 120.dp)
+        }
+        messages.takeLast(3).forEach { message ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = message.text(language),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
+                    .padding(12.dp)
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            placeholder = { Text(strings.sayAnything) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium
+        )
+        Spacer(Modifier.height(12.dp))
+        LumiPrimaryButton(
+            text = strings.send,
+            onClick = {
+                if (input.isNotBlank()) {
+                    onSend(input)
+                    input = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun CareSheet() {
+    val strings = LocalLumiStrings.current
+    Column(modifier = Modifier.padding(20.dp)) {
+        Text(text = strings.careSheetTitle, style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(16.dp))
+        listOf(strings.careBreath, strings.careCompress, strings.careStretch).forEach { item ->
+            LumiCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(text = item, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    LumiTextButton(text = strings.careDone, onClick = {})
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodDialog(onDismiss: () -> Unit, onConfirm: (java.time.LocalDate) -> Unit) {
+    val strings = LocalLumiStrings.current
+    val pickerState = androidx.compose.material3.rememberDatePickerState()
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            LumiTextButton(text = strings.continueLabel, onClick = {
+                val millis = pickerState.selectedDateMillis
+                if (millis != null) {
+                    onConfirm(
+                        java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneOffset.UTC)
+                            .toLocalDate()
+                    )
+                }
+            })
+        },
+        dismissButton = { LumiTextButton(text = strings.backLabel, onClick = onDismiss) }
+    ) {
+        androidx.compose.material3.DatePicker(state = pickerState)
+    }
+}
+
+@Composable
+private fun moodLabel(mood: Mood, strings: com.lumi.core.designsystem.text.LumiStrings): String =
+    when (mood) {
+        Mood.CALM -> strings.moodCalm
+        Mood.TIRED -> strings.moodTired
+        Mood.LOW -> strings.moodLow
+        Mood.IRRITABLE -> strings.moodIrritable
+        Mood.BRIGHT -> strings.moodBright
+    }
+
+private fun phaseLabel(phase: CyclePhase, strings: com.lumi.core.designsystem.text.LumiStrings): String =
+    when (phase) {
+        CyclePhase.MENSTRUAL -> strings.phaseMenstrual
+        CyclePhase.FOLLICULAR -> strings.phaseFollicular
+        CyclePhase.OVULATION -> strings.phaseOvulation
+        CyclePhase.LUTEAL -> strings.phaseLuteal
+        CyclePhase.UNKNOWN -> ""
+    }

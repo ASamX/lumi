@@ -1,0 +1,334 @@
+package com.lumi.core.designsystem.text
+
+interface LumiStrings {
+    val appName: String
+    val languageName: String
+
+    // Welcome
+    val welcomeTitle: String
+    val welcomeBody: String
+    val welcomeStart: String
+    val privacyLine: String
+
+    // Cycle setup
+    val cycleSetupTitle: String
+    val cycleSetupBody: String
+    val lastPeriodLabel: String
+    val pickDate: String
+    val averageCycleLabel: String
+    val periodLengthLabel: String
+    val regularityLabel: String
+    val regular: String
+    val irregular: String
+    val notSure: String
+    val days: String
+    val continueLabel: String
+    val skipLabel: String
+    val backLabel: String
+
+    // Preferences
+    val prefsTitle: String
+    val prefsBody: String
+    val favouritesLabel: String
+    val dislikesLabel: String
+    val dietaryLabel: String
+    val allergiesLabel: String
+    val allergiesHint: String
+    val dietaryVegan: String
+    val dietaryVegetarian: String
+    val dietaryDairyFree: String
+    val dietaryGlutenFree: String
+
+    // Personality
+    val personalityTitle: String
+    val gentleTitle: String
+    val gentleBody: String
+    val playfulTitle: String
+    val playfulBody: String
+    val balancedTitle: String
+    val balancedBody: String
+    val talkTitle: String
+    val talkOpened: String
+    val talkNudges: String
+    val finishSetup: String
+
+    // Home
+    val goodMorning: String
+    val goodAfternoon: String
+    val goodEvening: String
+    val talkToLumi: String
+    val cycleCardTitle: String
+    val estimateOnly: String
+    val estimateNote: String
+    val noDataTitle: String
+    val noDataBody: String
+    val addLastPeriod: String
+    val checkInTitle: String
+    val checkInSaved: String
+    val suggestionTitle: String
+    val takeCare: String
+    val careSheetTitle: String
+    val careDone: String
+    val careBreath: String
+    val careCompress: String
+    val careStretch: String
+    val lumiSheetTitle: String
+    val lumiOfflineNote: String
+    val send: String
+    val sayAnything: String
+
+    // Moods
+    val moodCalm: String
+    val moodTired: String
+    val moodLow: String
+    val moodIrritable: String
+    val moodBright: String
+
+    // Phases
+    val phaseMenstrual: String
+    val phaseFollicular: String
+    val phaseOvulation: String
+    val phaseLuteal: String
+
+    // Tabs
+    val tabHome: String
+    val tabCycle: String
+    val tabNourish: String
+    val tabCare: String
+    val tabLumi: String
+
+    // Placeholders
+    val comingSoon: String
+    val cycleComing: String
+    val nourishComing: String
+    val careComing: String
+    val lumiComing: String
+
+    fun expectedIn(days: Int): String
+    fun expectedToday(): String
+    fun lateBy(days: Int): String
+    fun pmsAround(date: String): String
+    fun cycleLengthLine(days: Int): String
+    fun loggedStart(date: String): String
+}
+
+object EnglishStrings : LumiStrings {
+    override val appName = "Lumi"
+    override val languageName = "English"
+
+    override val welcomeTitle = "Hi, I'm Lumi."
+    override val welcomeBody =
+        "A quiet companion for your cycle, your drinks and food, and the days you need a little care."
+    override val welcomeStart = "Get started"
+    override val privacyLine = "Free, no ads, no account. Everything stays on this phone."
+
+    override val cycleSetupTitle = "Your cycle"
+    override val cycleSetupBody =
+        "Add your last period start so Lumi can estimate what is coming. You can skip this and add it later."
+    override val lastPeriodLabel = "Last period started"
+    override val pickDate = "Pick a date"
+    override val averageCycleLabel = "Average cycle length"
+    override val periodLengthLabel = "Period length"
+    override val regularityLabel = "Is your cycle regular?"
+    override val regular = "Regular"
+    override val irregular = "Irregular"
+    override val notSure = "Not sure"
+    override val days = "days"
+    override val continueLabel = "Continue"
+    override val skipLabel = "Skip for now"
+    override val backLabel = "Back"
+
+    override val prefsTitle = "What you like"
+    override val prefsBody =
+        "Lumi only suggests drinks and food you actually like. Allergies are kept apart from dislikes."
+    override val favouritesLabel = "Favourites"
+    override val dislikesLabel = "Not for me"
+    override val dietaryLabel = "Dietary preferences"
+    override val allergiesLabel = "Allergies (always avoided)"
+    override val allergiesHint = "e.g. peanuts, shellfish"
+    override val dietaryVegan = "Vegan"
+    override val dietaryVegetarian = "Vegetarian"
+    override val dietaryDairyFree = "Dairy-free"
+    override val dietaryGlutenFree = "Gluten-free"
+
+    override val personalityTitle = "How should Lumi be?"
+    override val gentleTitle = "Gentle"
+    override val gentleBody = "Soft words, no pressure."
+    override val playfulTitle = "Playful"
+    override val playfulBody = "A little lighter, a little funny."
+    override val balancedTitle = "Balanced"
+    override val balancedBody = "Warm, and straight to the point."
+    override val talkTitle = "When may Lumi speak?"
+    override val talkOpened = "Only when I open her"
+    override val talkNudges = "A gentle nudge at check-in time"
+    override val finishSetup = "Finish setup"
+
+    override val goodMorning = "Good morning"
+    override val goodAfternoon = "Good afternoon"
+    override val goodEvening = "Good evening"
+    override val talkToLumi = "Talk to Lumi"
+    override val cycleCardTitle = "Your cycle"
+    override val estimateOnly = "Estimate only"
+    override val estimateNote = "Based on the dates you logged. Not medical advice."
+    override val noDataTitle = "No cycle data yet"
+    override val noDataBody = "Lumi won't guess. Start whenever you're ready."
+    override val addLastPeriod = "Add last period start"
+    override val checkInTitle = "How are you today?"
+    override val checkInSaved = "Saved. I'm here."
+    override val suggestionTitle = "Something for today"
+    override val takeCare = "Take care of me"
+    override val careSheetTitle = "A small thing to feel better"
+    override val careDone = "Done"
+    override val careBreath = "One minute of slow breathing"
+    override val careCompress = "Warm compress on your belly"
+    override val careStretch = "Five slow stretches"
+    override val lumiSheetTitle = "Lumi"
+    override val lumiOfflineNote = "Lumi replies from a small offline script for now."
+    override val send = "Send"
+    override val sayAnything = "Say anything"
+
+    override val moodCalm = "Calm"
+    override val moodTired = "Tired"
+    override val moodLow = "Low"
+    override val moodIrritable = "Irritable"
+    override val moodBright = "Bright"
+
+    override val phaseMenstrual = "Period days"
+    override val phaseFollicular = "Follicular"
+    override val phaseOvulation = "Ovulation"
+    override val phaseLuteal = "Luteal"
+
+    override val tabHome = "Home"
+    override val tabCycle = "Cycle"
+    override val tabNourish = "Nourish"
+    override val tabCare = "Care"
+    override val tabLumi = "Lumi"
+
+    override val comingSoon = "Coming soon"
+    override val cycleComing = "Cycle tracking with predictions, symptoms and history is next."
+    override val nourishComing = "The drinks and food library with quantities is next."
+    override val careComing = "Self-care, breathing and your private journal are next."
+    override val lumiComing = "Lumi's conversations and personality grow here."
+
+    override fun expectedIn(days: Int): String =
+        if (days == 0L) expectedToday() else "Period expected in $days days"
+
+    override fun expectedToday(): String = "Period expected today"
+
+    override fun lateBy(days: Int): String = "A little later than expected ($days days)"
+
+    override fun pmsAround(date: String): String = "PMS window may start around $date"
+
+    override fun cycleLengthLine(days: Int): String = "Cycle used: $days days"
+
+    override fun loggedStart(date: String): String = "Last logged start: $date"
+}
+
+object ArabicStrings : LumiStrings {
+    override val appName = "لومي"
+    override val languageName = "العربية"
+
+    override val welcomeTitle = "أهلاً، أنا لومي."
+    override val welcomeBody = "رفيقة هادية لدورتك، ولأكلك وشربك، ولليوم اللي محتاجة فيه شوية اهتمام."
+    override val welcomeStart = "يلا نبدأ"
+    override val privacyLine = "مجاني، مفيش إعلانات، ومفيش حساب. كل حاجة بتفضل على تليفونك."
+
+    override val cycleSetupTitle = "دورتك"
+    override val cycleSetupBody = "اكتبي أول يوم لآخر دورة عشان لومي تقدّر اللي جاي. تقدري تتخطي وتضيفيه بعدين."
+    override val lastPeriodLabel = "آخر دورة بدأت"
+    override val pickDate = "اختاري تاريخ"
+    override val averageCycleLabel = "طول الدورة في المتوسط"
+    override val periodLengthLabel = "مدة الدورة"
+    override val regularityLabel = "دورتك منتظمة؟"
+    override val regular = "منتظمة"
+    override val irregular = "مش منتظمة"
+    override val notSure = "مش متأكدة"
+    override val days = "يوم"
+    override val continueLabel = "كملي"
+    override val skipLabel = "تخطي دلوقتي"
+    override val backLabel = "رجوع"
+
+    override val prefsTitle = "اللي بتحبيه"
+    override val prefsBody = "لومي بترشّح بس اللي بتحبيه فعلاً. الحساسية منفصلة عن اللي مش بتحبيه."
+    override val favouritesLabel = "المفضلة"
+    override val dislikesLabel = "مش بحبه"
+    override val dietaryLabel = "نظام الأكل"
+    override val allergiesLabel = "حساسية (بتتجنب دايماً)"
+    override val allergiesHint = "مثلاً: فول سوداني، جمبري"
+    override val dietaryVegan = "نباتي"
+    override val dietaryVegetarian = "نباتي باللبن"
+    override val dietaryDairyFree = "بدون ألبان"
+    override val dietaryGlutenFree = "بدون جلوتين"
+
+    override val personalityTitle = "لومي تكون إزاي؟"
+    override val gentleTitle = "هادیة"
+    override val gentleBody = "كلام لطيف، بدون ضغط."
+    override val playfulTitle = "مرحة"
+    override val playfulBody = "أخف شوية، وفيها هزار."
+    override val balancedTitle = "متوازنة"
+    override val balancedBody = "دافية وعلى طول في الموضوع."
+    override val talkTitle = "لومي تتكلم إمتى؟"
+    override val talkOpened = "بس لما أفتحها"
+    override val talkNudges = "تنبيه هادي وقت المتابعة"
+    override val finishSetup = "خلصت الإعداد"
+
+    override val goodMorning = "صباح الخير"
+    override val goodAfternoon = "مساء الخير"
+    override val goodEvening = "مساء الخير"
+    override val talkToLumi = "اتكلمي مع لومي"
+    override val cycleCardTitle = "دورتك"
+    override val estimateOnly = "تقدير مبدئي"
+    override val estimateNote = "على حسب التواريخ اللي سجلتيها. مش نصيحة طبية."
+    override val noDataTitle = "لسه مفيش بيانات دورة"
+    override val noDataBody = "لومي مش هتخمّن. ابدئي وقت ما تحبي."
+    override val addLastPeriod = "أضيفي بداية آخر دورة"
+    override val checkInTitle = "عاملة إيه النهاردة؟"
+    override val checkInSaved = "اتسجل. أنا هنا."
+    override val suggestionTitle = "حاجة النهاردة"
+    override val takeCare = "دلّعيني"
+    override val careSheetTitle = "حاجة صغيرة تخليكي أحسن"
+    override val careDone = "عملتها"
+    override val careBreath = "دقيقة تنفس بطيء"
+    override val careCompress = "كمادة دافية على بطنك"
+    override val careStretch = "خمس حركات استرتش هادية"
+    override val lumiSheetTitle = "لومي"
+    override val lumiOfflineNote = "ردود لومي من نص صغير أوفلاين دلوقتي."
+    override val send = "ابعتي"
+    override val sayAnything = "اكتبي أي حاجة"
+
+    override val moodCalm = "هادیة"
+    override val moodTired = "تعبانة"
+    override val moodLow = "مكتئبة"
+    override val moodIrritable = "متنرفزة"
+    override val moodBright = "منورة"
+
+    override val phaseMenstrual = "أيام الدورة"
+    override val phaseFollicular = "بعد الدورة"
+    override val phaseOvulation = "أيام التبويض"
+    override val phaseLuteal = "قبل الدورة"
+
+    override val tabHome = "الرئيسية"
+    override val tabCycle = "الدورة"
+    override val tabNourish = "أكل وشرب"
+    override val tabCare = "اهتمام"
+    override val tabLumi = "لومي"
+
+    override val comingSoon = "قريباً"
+    override val cycleComing = "تتبع الدورة بالتنبؤ والأعراض والسجل هو الخطوة الجاية."
+    override val nourishComing = "مكتبة المشروبات والأكل بالكميات هي الخطوة الجاية."
+    override val careComing = "الاهتمام بالنفس والتنفس والمذكرات الخاصة هي الخطوة الجاية."
+    override val lumiComing = "كلام لومي وشخصيتها هيكبروا هنا."
+
+    override fun expectedIn(days: Int): String =
+        if (days == 0L) expectedToday() else "الدورة متوقعة بعد $days يوم"
+
+    override fun expectedToday(): String = "الدورة متوقعة النهاردة"
+
+    override fun lateBy(days: Int): String = "متأخرة شوية عن المتوقع ($days يوم)"
+
+    override fun pmsAround(date: String): String = "أعراض ما قبل الدورة ممكن تبدأ حوالي $date"
+
+    override fun cycleLengthLine(days: Int): String = "طول الدورة المستخدم: $days يوم"
+
+    override fun loggedStart(date: String): String = "آخر بداية مسجلة: $date"
+}
