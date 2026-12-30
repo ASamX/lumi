@@ -106,27 +106,35 @@ jobs:
       - name: Create and boot an emulator (software rendering)
         run: |
           set -e
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             -n lumi -k "system-images;android-34;default;x86_64" -d pixel_5 --force
+          ls -la "$ANDROID_AVD_HOME" || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd || true
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          ls -l "$ADB" || true
           "$ANDROID_HOME/emulator/emulator" -avd lumi -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect -accel off -memory 2048 &
-          adb start-server
-          adb wait-for-device
-          for i in $(seq 1 120); do
-            if adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -q 1; then
+          "$ADB" start-server
+          for i in $(seq 1 150); do
+            if "$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -q 1; then
               echo "booted after $((i*5))s"; break
             fi
             sleep 5
           done
-          adb shell getprop sys.boot_completed
+          "$ADB" devices
+          "$ADB" shell getprop sys.boot_completed
 
       - name: Capture screenshots
         run: |
           set -e
           mkdir -p shots
-          adb install -r app/build/outputs/apk/debug/app-debug.apk
-          shot() { sleep 5; adb exec-out screencap -p > "shots/$1.png"; }
-          launch() { adb shell am force-stop com.lumi.app; sleep 1; adb shell am start -n com.lumi.app/.MainActivity "$@" > /dev/null; }
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
+          shot() { sleep 5; "$ADB" exec-out screencap -p > "shots/$1.png"; }
+          launch() { "$ADB" shell am force-stop com.lumi.app; sleep 1; "$ADB" shell am start -n com.lumi.app/.MainActivity "$@" > /dev/null; }
           launch -e lumi_lang en; shot 01-welcome-en
           launch -e lumi_lang ar; shot 02-welcome-ar
           launch -e lumi_lang en -e lumi_step 1; shot 03-cycle-setup-en
