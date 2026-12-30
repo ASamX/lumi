@@ -38,14 +38,18 @@ fun LumiApp(viewModel: AppViewModel = hiltViewModel()) {
             } else if (!state.onboardingComplete) {
                 OnboardingScreen(onFinished = {})
             } else {
-                MainScaffold(startRoute = com.lumi.core.common.screenshot.ScreenshotOverrides.startTab)
+                MainScaffold(
+                    startRoute = com.lumi.core.common.screenshot.ScreenshotOverrides.startTab
+                        ?: state.lastTab,
+                    onTabSelected = viewModel::onTabSelected
+                )
             }
         }
     }
 }
 
 @Composable
-private fun LumiSplash() {
+fun LumiSplash() {
     Box(
         modifier = Modifier
             .fillMaxSize()

@@ -6,6 +6,7 @@ import com.lumi.data.local.prefs.PreferencesDataSource.Companion.DIETARY
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.DISLIKES
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.FAVOURITES
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.LANGUAGE
+import com.lumi.data.local.prefs.PreferencesDataSource.Companion.LAST_TAB
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.ONBOARDING_COMPLETE
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.PERSONALITY
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.CHECK_IN_SCHEDULE
@@ -26,7 +27,7 @@ class PreferencesRepositoryImpl @Inject constructor(
 
     override fun observe(): Flow<UserPreferences> = dataSource.data.map { prefs ->
         UserPreferences(
-            language = Language.fromCode(prefs[LANGUAGE]),
+            language = Language.fromCode(prefs[LANGUAGE] ?: java.util.Locale.getDefault().language),
             favouriteIds = prefs[FAVOURITES] ?: emptySet(),
             dislikedIds = prefs[DISLIKES] ?: emptySet(),
             dietary = prefs[DIETARY] ?: emptySet(),
@@ -36,8 +37,13 @@ class PreferencesRepositoryImpl @Inject constructor(
             checkInSchedule = runCatching {
                 CheckInSchedule.valueOf(prefs[CHECK_IN_SCHEDULE] ?: "NONE")
             }.getOrDefault(CheckInSchedule.NONE),
-            onboardingComplete = prefs[ONBOARDING_COMPLETE] ?: false
+            onboardingComplete = prefs[ONBOARDING_COMPLETE] ?: false,
+            lastTab = prefs[LAST_TAB]
         )
+    }
+
+    override suspend fun setLastTab(route: String) {
+        dataSource.edit { it[LAST_TAB] = route }
     }
 
     override suspend fun setLanguage(language: Language) {

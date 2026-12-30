@@ -36,6 +36,7 @@ class PreferencesDataSource @Inject constructor(
         val ALLERGIES = stringPreferencesKey("allergies")
         val PERSONALITY = stringPreferencesKey("personality")
         val CHECK_IN_SCHEDULE = stringPreferencesKey("check_in_schedule")
+        val LAST_TAB = stringPreferencesKey("last_tab")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         val CYCLE_LENGTH = stringPreferencesKey("cycle_length")
         val PERIOD_LENGTH = stringPreferencesKey("period_length")

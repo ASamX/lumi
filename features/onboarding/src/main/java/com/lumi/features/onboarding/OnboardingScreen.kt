@@ -171,6 +171,7 @@ private fun CycleStep(
     LumiCard {
         Column {
             Text(text = strings.lastPeriodLabel, style = MaterialTheme.typography.titleMedium)
+            WhyLine(strings.whyLastPeriod)
             Spacer(Modifier.height(8.dp))
             val label = state.lastPeriodStart?.let { LumiDates.formatFull(it, locale) } ?: strings.pickDate
             LumiSecondaryButton(text = label, onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth())
@@ -178,13 +179,15 @@ private fun CycleStep(
 
             Text(
                 text = "${strings.averageCycleLabel}: " + (
-                    state.cycleLength?.let { "$it ${strings.days}" } ?: strings.cycleLengthUnknown
+                    state.cycleLength?.let { strings.daysCount(it) } ?: strings.cycleLengthUnknown
                     ),
                 style = MaterialTheme.typography.titleMedium
             )
+            WhyLine(strings.whyCycleLength)
             Spacer(Modifier.height(8.dp))
             StepperRow(
                 value = state.cycleLength,
+                locale = locale,
                 onMinus = { onCycleLength((state.cycleLength ?: 29) - 1) },
                 onPlus = { onCycleLength((state.cycleLength ?: 27) + 1) },
                 onClear = { onCycleLength(null) }
@@ -193,13 +196,15 @@ private fun CycleStep(
 
             Text(
                 text = "${strings.periodLengthLabel}: " + (
-                    state.periodLength?.let { "$it ${strings.days}" } ?: strings.periodLengthUnknown
+                    state.periodLength?.let { strings.daysCount(it) } ?: strings.periodLengthUnknown
                     ),
                 style = MaterialTheme.typography.titleMedium
             )
+            WhyLine(strings.whyPeriodLength)
             Spacer(Modifier.height(8.dp))
             StepperRow(
                 value = state.periodLength,
+                locale = locale,
                 onMinus = { onPeriodLength((state.periodLength ?: 6) - 1) },
                 onPlus = { onPeriodLength((state.periodLength ?: 4) + 1) },
                 onClear = { onPeriodLength(null) }
@@ -207,6 +212,7 @@ private fun CycleStep(
             Spacer(Modifier.height(18.dp))
 
             Text(text = strings.regularityLabel, style = MaterialTheme.typography.titleMedium)
+            WhyLine(strings.whyRegularity)
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectChip(text = strings.regular, selected = state.regularity == Regularity.REGULAR, onClick = { onRegularity(Regularity.REGULAR) })
@@ -251,7 +257,23 @@ private fun CycleStep(
 }
 
 @Composable
-private fun StepperRow(value: Int?, onMinus: () -> Unit, onPlus: () -> Unit, onClear: () -> Unit) {
+private fun WhyLine(text: String) {
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun StepperRow(
+    value: Int?,
+    locale: Locale,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    onClear: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -259,7 +281,8 @@ private fun StepperRow(value: Int?, onMinus: () -> Unit, onPlus: () -> Unit, onC
     ) {
         LumiSecondaryButton(text = "−", onClick = onMinus)
         Text(
-            text = value?.toString() ?: LocalLumiStrings.current.cycleLengthUnknown,
+            text = value?.let { com.lumi.core.common.LumiDates.digits(it.toString(), locale) }
+                ?: LocalLumiStrings.current.cycleLengthUnknown,
             style = MaterialTheme.typography.titleLarge
         )
         LumiSecondaryButton(text = "+", onClick = onPlus)
@@ -375,6 +398,8 @@ private fun PersonalityStep(
 ) {
     val strings = LocalLumiStrings.current
     Text(text = strings.personalityTitle, style = MaterialTheme.typography.headlineMedium)
+    Spacer(Modifier.height(6.dp))
+    WhyLine(strings.whyPersonality)
     Spacer(Modifier.height(16.dp))
 
     PersonalityOption(
@@ -439,6 +464,59 @@ private fun PersonalityOption(title: String, body: String, selected: Boolean, on
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** Renders one onboarding step from a fixed state, for screenshots and previews. */
+@Composable
+fun OnboardingPreview(state: OnboardingState) {
+    val strings = LocalLumiStrings.current
+    val locale = if (state.language == Language.ARABIC) Locale("ar") else Locale.ENGLISH
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(24.dp))
+        LumiRobot(
+            state = if (state.step == 0) LumiState.GREETING else LumiState.IDLE,
+            size = 200.dp
+        )
+        Spacer(Modifier.height(16.dp))
+        when (state.step) {
+            0 -> WelcomeStep(onNext = {})
+            1 -> CycleStep(
+                state = state,
+                locale = locale,
+                onDate = {},
+                onCycleLength = {},
+                onPeriodLength = {},
+                onRegularity = {},
+                onNext = {},
+                onSkip = {},
+                onBack = {}
+            )
+            2 -> PreferencesStep(
+                state = state,
+                onFavourite = {},
+                onDislike = {},
+                onDietary = {},
+                onAllergies = {},
+                onLanguage = {},
+                onNext = {},
+                onBack = {}
+            )
+            else -> PersonalityStep(
+                state = state,
+                onPersonality = {},
+                onSchedule = {},
+                onFinish = {},
+                onBack = {}
             )
         }
     }

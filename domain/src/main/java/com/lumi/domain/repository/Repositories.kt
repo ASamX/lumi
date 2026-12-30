@@ -42,6 +42,7 @@ interface PreferencesRepository {
     suspend fun setAllergies(text: String)
     suspend fun setPersonality(personality: LumiPersonality)
     suspend fun setCheckInSchedule(schedule: CheckInSchedule)
+    suspend fun setLastTab(route: String)
     suspend fun completeOnboarding()
 }
 

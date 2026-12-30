@@ -166,6 +166,7 @@ fun EstimateBadge(text: String, modifier: Modifier = Modifier) {
 fun PlaceholderScreen(
     title: String,
     body: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalLumiStrings.current
@@ -182,7 +183,12 @@ fun PlaceholderScreen(
             modifier = Modifier.size(72.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(text = "•", style = MaterialTheme.typography.displaySmall)
+                androidx.compose.material3.Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
             }
         }
         Spacer(Modifier.height(20.dp))

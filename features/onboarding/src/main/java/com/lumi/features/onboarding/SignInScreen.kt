@@ -50,11 +50,45 @@ private fun openPrivacyPolicy(context: android.content.Context) {
 @Composable
 fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    SignInBody(
+        state = state,
+        onSignUp = viewModel::signUp,
+        onSignIn = viewModel::signIn,
+        onReset = viewModel::sendReset,
+        onToggle = viewModel::toggleMode
+    )
+}
+
+/** Renders the account screen from a fixed state, for screenshots and previews. */
+@Composable
+fun SignInPreview(
+    state: SignInState = SignInState(),
+    consentTicked: Boolean = false
+) {
+    SignInBody(
+        state = state,
+        consentDefault = consentTicked,
+        onSignUp = { _, _, _, _ -> },
+        onSignIn = { _, _ -> },
+        onReset = {},
+        onToggle = {}
+    )
+}
+
+@Composable
+private fun SignInBody(
+    state: SignInState,
+    consentDefault: Boolean = false,
+    onSignUp: (String, String, String, Boolean) -> Unit,
+    onSignIn: (String, String) -> Unit,
+    onReset: (String) -> Unit,
+    onToggle: () -> Unit
+) {
     val strings = LocalLumiStrings.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
-    var consent by remember { mutableStateOf(false) }
+    var consent by remember { mutableStateOf(consentDefault) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(
@@ -123,14 +157,18 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
                 if (state.creatingAccount) {
                     Spacer(Modifier.height(8.dp))
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         androidx.compose.material3.Checkbox(
                             checked = consent,
                             onCheckedChange = { consent = it }
                         )
-                        Column {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(top = 14.dp)
+                        ) {
                             Text(
                                 text = strings.authConsent,
                                 style = MaterialTheme.typography.bodyMedium
@@ -146,8 +184,8 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
                 LumiPrimaryButton(
                     text = if (state.creatingAccount) strings.authSignUp else strings.authSignIn,
                     onClick = {
-                        if (state.creatingAccount) viewModel.signUp(email, password, name, consent)
-                        else viewModel.signIn(email, password)
+                        if (state.creatingAccount) onSignUp(email, password, name, consent)
+                        else onSignIn(email, password)
                     },
                     enabled = !state.working && (!state.creatingAccount || consent),
                     modifier = Modifier.fillMaxWidth()
@@ -155,14 +193,14 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
                 if (!state.creatingAccount) {
                     LumiTextButton(
                         text = strings.authForgot,
-                        onClick = { viewModel.sendReset(email) },
+                        onClick = { onReset(email) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 LumiTextButton(
                     text = if (state.creatingAccount) strings.authSwitchToSignIn else strings.authSwitchToSignUp,
-                    onClick = viewModel::toggleMode,
+                    onClick = onToggle,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

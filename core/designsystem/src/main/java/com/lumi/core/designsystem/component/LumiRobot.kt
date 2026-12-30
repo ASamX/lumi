@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
@@ -126,7 +127,7 @@ private fun DrawScope.drawRobot(state: LumiState, t: Float, still: Boolean = fal
     )
 
     val tilt = when (state) {
-        LumiState.THINKING -> -6f
+        LumiState.THINKING -> -13f
         else -> 0f
     }
 
@@ -243,12 +244,45 @@ private fun DrawScope.drawRobot(state: LumiState, t: Float, still: Boolean = fal
                 drawHappyEye(Offset(w / 2f - eyeGap, eyeY), visorW * 0.15f, 0.7f)
                 drawHappyEye(Offset(w / 2f + eyeGap, eyeY), visorW * 0.15f, 0.7f)
             }
+            LumiState.GREETING -> {
+                // A closed, smiling face: the eyes curve up with the mouth.
+                drawHappyEye(Offset(w / 2f - eyeGap, eyeY), visorW * 0.15f, 0.85f)
+                drawHappyEye(Offset(w / 2f + eyeGap, eyeY), visorW * 0.15f, 0.85f)
+            }
             else -> {
                 val openness = if (blinkWindow) 0.12f else 1f
                 drawHappyEye(Offset(w / 2f - eyeGap, eyeY), visorW * 0.16f, openness)
                 drawHappyEye(Offset(w / 2f + eyeGap, eyeY), visorW * 0.16f, openness)
             }
         }
+
+        // Mouth: a real smile, widest when greeting, small and flat when thinking.
+        val mouthCenter = Offset(w / 2f, visorTop + visorH * 0.72f)
+        val smileHalf = when (state) {
+            LumiState.GREETING -> visorW * 0.10f
+            LumiState.THINKING -> visorW * 0.07f
+            LumiState.COMFORTING -> visorW * 0.09f
+            else -> visorW * 0.09f
+        }
+        val smileDepth = when (state) {
+            LumiState.GREETING -> 0.55f
+            LumiState.THINKING -> 0.10f
+            else -> 0.40f
+        }
+        val mouth = Path().apply {
+            moveTo(mouthCenter.x - smileHalf, mouthCenter.y)
+            quadraticBezierTo(
+                mouthCenter.x,
+                mouthCenter.y + smileHalf * smileDepth * 2f,
+                mouthCenter.x + smileHalf,
+                mouthCenter.y
+            )
+        }
+        drawPath(
+            path = mouth,
+            color = EyeGlow,
+            style = Stroke(width = visorW * 0.042f, cap = StrokeCap.Round)
+        )
 
         val cheekAlpha = if (state == LumiState.COMFORTING) 0.7f else 0.45f
         drawCircle(Cheek.copy(alpha = cheekAlpha), visorW * 0.055f, Offset(w / 2f - visorW * 0.30f, visorTop + visorH * 0.78f))

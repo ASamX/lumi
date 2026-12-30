@@ -22,6 +22,7 @@ interface LumiStrings {
     val irregular: String
     val notSure: String
     val days: String
+    fun daysCount(days: Int): String
     val continueLabel: String
     val skipLabel: String
     val backLabel: String
@@ -98,6 +99,19 @@ interface LumiStrings {
     val checkInSaved: String
     val suggestionTitle: String
     val takeCare: String
+    val lumiHello: String
+    val checkInPending: String
+    fun checkInDone(mood: String): String
+    val selfCareToday: String
+    val careQuickBody: String
+    val careQuickCta: String
+    val careQuickDone: String
+    val careDialogClose: String
+    val whyLastPeriod: String
+    val whyCycleLength: String
+    val whyPeriodLength: String
+    val whyRegularity: String
+    val whyPersonality: String
     val careSheetTitle: String
     val careDone: String
     val careBreath: String
@@ -151,9 +165,9 @@ object EnglishStrings : LumiStrings {
 
     override val welcomeTitle = "Hi! I'm Lumi."
     override val welcomeBody =
-        "A little friend who understands your cycle and helps you care for yourself."
+        "I'm your little companion. I'll help you understand your cycle, discover comforting recipes, and take care of yourself."
     override val welcomeStart = "Let's get started"
-    override val privacyLine = "Free, no ads. Your records live in your account, and your journal and notes are encrypted on this phone."
+    override val privacyLine = "Free, no ads. Your records stay on this phone."
 
     override val cycleSetupTitle = "Your cycle"
     override val cycleSetupBody =
@@ -167,6 +181,7 @@ object EnglishStrings : LumiStrings {
     override val irregular = "Irregular"
     override val notSure = "Not sure"
     override val days = "days"
+    override fun daysCount(days: Int): String = if (days == 1) "1 day" else "$days days"
     override val continueLabel = "Continue"
     override val skipLabel = "Skip for now"
     override val backLabel = "Back"
@@ -237,10 +252,23 @@ object EnglishStrings : LumiStrings {
     override val noDataTitle = "No cycle data yet"
     override val noDataBody = "Lumi won't guess. Start whenever you're ready."
     override val addLastPeriod = "Add last period start"
-    override val checkInTitle = "How are you today?"
+    override val checkInTitle = "How are you feeling?"
     override val checkInSaved = "Saved. I'm here."
     override val suggestionTitle = "Something for today"
     override val takeCare = "Take care of me"
+    override val lumiHello = "I'm here. We can take today gently."
+    override val checkInPending = "No check-in yet today"
+    override fun checkInDone(mood: String) = "Checked in today: $mood"
+    override val selfCareToday = "One small thing: five slow breaths, in through the nose, out through the mouth."
+    override val careQuickBody = "A minute of slow breathing, right now."
+    override val careQuickCta = "Start a minute of breathing"
+    override val careQuickDone = "Breathe in for four, hold for four, out for six. Three times, at your own pace."
+    override val careDialogClose = "Done"
+    override val whyLastPeriod = "Why: the start date anchors every estimate."
+    override val whyCycleLength = "Why: the gap from one period to the next is what predicts the next one."
+    override val whyPeriodLength = "Why: this tells Lumi when a period has ended."
+    override val whyRegularity = "Why: steady cycles make the estimate more trustworthy, and Lumi says so."
+    override val whyPersonality = "Why: this sets how Lumi sounds when she talks to you."
     override val careSheetTitle = "A small thing to feel better"
     override val careDone = "Done"
     override val careBreath = "One minute of slow breathing"
@@ -301,9 +329,9 @@ object ArabicStrings : LumiStrings {
     override val languageName = "العربية"
 
     override val welcomeTitle = "أهلاً، أنا لومي."
-    override val welcomeBody = "رفيقة هادية لدورتك، ولأكلك وشربك، ولليوم اللي محتاجة فيه شوية اهتمام."
+    override val welcomeBody = "أنا رفيقتك الصغيرة. هساعدك تفهمي دورتك، وتكتشفي وصفات تريّحك، وتاخدي بالك من نفسك."
     override val welcomeStart = "يلا نبدأ"
-    override val privacyLine = "مجاني، مفيش إعلانات. بياناتك في حسابك، ومذكراتك وملاحظاتك مشفّرة على تليفونك."
+    override val privacyLine = "مجاني، مفيش إعلانات. بياناتك على تليفونك."
 
     override val cycleSetupTitle = "دورتك"
     override val cycleSetupBody = "اكتبي أول يوم لآخر دورة عشان لومي تقدّر اللي جاي. تقدري تتخطي وتضيفيه بعدين."
@@ -316,6 +344,7 @@ object ArabicStrings : LumiStrings {
     override val irregular = "مش منتظمة"
     override val notSure = "مش متأكدة"
     override val days = "يوم"
+    override fun daysCount(days: Int): String = arDays(days)
     override val continueLabel = "كملي"
     override val skipLabel = "تخطي دلوقتي"
     override val backLabel = "رجوع"
@@ -385,10 +414,23 @@ object ArabicStrings : LumiStrings {
     override val noDataTitle = "لسه مفيش بيانات دورة"
     override val noDataBody = "لومي مش هتخمّن. ابدئي وقت ما تحبي."
     override val addLastPeriod = "أضيفي بداية آخر دورة"
-    override val checkInTitle = "عاملة إيه النهاردة؟"
+    override val checkInTitle = "حاسة بإيه النهاردة؟"
     override val checkInSaved = "اتسجل. أنا هنا."
     override val suggestionTitle = "حاجة النهاردة"
     override val takeCare = "دلّعيني"
+    override val lumiHello = "أنا هنا. ناخد النهاردة بهدوء."
+    override val checkInPending = "لسه مفيش تسجيل النهاردة"
+    override fun checkInDone(mood: String) = "سجّلتي النهاردة: $mood"
+    override val selfCareToday = "حاجة صغيرة: خمس أنفاس ببطء، شهيق من الأنف وزفير من البق."
+    override val careQuickBody = "دقيقة تنفّس ببطء، دلوقتي."
+    override val careQuickCta = "ابدئي دقيقة تنفّس"
+    override val careQuickDone = "شهيق لأربعة، حبس لأربعة، زفير لستة. تلات مرات، على راحتك."
+    override val careDialogClose = "خلصت"
+    override val whyLastPeriod = "ليه: تاريخ البداية هو أساس كل تقدير."
+    override val whyCycleLength = "ليه: المدة بين دورة والتانية هي اللي بتوقّع الجاية."
+    override val whyPeriodLength = "ليه: ده اللي بيقول للومي الدورة خلصت إمتى."
+    override val whyRegularity = "ليه: الدورات المنتظمة بتخلي التقدير أوثق، ولومي بتقولك كده."
+    override val whyPersonality = "ليه: ده اللي بيحدد إزاي لومي بتتكلم معاكي."
     override val careSheetTitle = "حاجة صغيرة تخليكي أحسن"
     override val careDone = "عملتها"
     override val careBreath = "دقيقة تنفس بطيء"
@@ -422,24 +464,42 @@ object ArabicStrings : LumiStrings {
     override val careComing = "الاهتمام بالنفس والتنفس والمذكرات الخاصة هي الخطوة الجاية."
     override val lumiComing = "كلام لومي وشخصيتها هيكبروا هنا."
 
+    // Arabic number agreement and Arabic-Indic digits for counted nouns.
+    private fun arNum(n: Int): String =
+        n.toString().map { d -> if (d in '0'..'9') '\u0660' + (d - '0') else d }.joinToString("")
+
+    private fun arDays(n: Int): String = when {
+        n == 1 -> "يوم"
+        n == 2 -> "يومين"
+        n in 3..10 -> "${arNum(n)} أيام"
+        else -> "${arNum(n)} يومًا"
+    }
+
+    private fun arCycles(n: Int): String = when {
+        n == 1 -> "دورة واحدة"
+        n == 2 -> "دورتين"
+        n in 3..10 -> "${arNum(n)} دورات"
+        else -> "${arNum(n)} دورة"
+    }
+
     override fun expectedIn(days: Int): String = when (days) {
         0 -> expectedToday()
         1 -> "الدورة متوقعة بكرة"
         2 -> "الدورة متوقعة بعد يومين"
-        else -> "الدورة متوقعة بعد $days يوم"
+        else -> "الدورة متوقعة بعد ${arDays(days)}"
     }
 
     override fun expectedToday(): String = "الدورة متوقعة النهاردة"
 
-    override fun lateBy(days: Int): String = "متأخرة شوية عن المتوقع ($days يوم)"
+    override fun lateBy(days: Int): String = "متأخرة شوية عن المتوقع (${arDays(days)})"
 
     override fun pmsAround(date: String): String = "أعراض ما قبل الدورة ممكن تبدأ حوالي $date"
 
-    override fun cycleLengthLine(days: Int): String = "طول الدورة المستخدم: $days يوم"
+    override fun cycleLengthLine(days: Int): String = "طول الدورة المستخدم: ${arDays(days)}"
 
     override fun loggedStart(date: String): String = "آخر بداية مسجلة: $date"
 
-    override fun confidenceHistory(cycles: Int): String = "تقدير من $cycles دورة سابقة"
+    override fun confidenceHistory(cycles: Int): String = "تقدير من ${arCycles(cycles)} سابقة"
 
     override fun confidenceRough(): String = "تقدير تقريبي، لسه مفيش سجل كفاية"
 }

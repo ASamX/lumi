@@ -86,3 +86,28 @@ jobs:
           cp app/build/outputs/apk/release/lumi-0.1.0.apk web/public/lumi-0.1.0.apk
           cd web
           wrangler deploy --config wrangler.toml
+
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Write the Firebase config from the repository secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.LUMI_GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+      - name: Render the screens on the JVM (Roborazzi, no emulator)
+        run: ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lumi-screenshots
+          path: |
+            app/build/screenshots/*.png
+            app/build/outputs/roborazzi/*.png
+            app/build/reports/tests/**
+          if-no-files-found: warn

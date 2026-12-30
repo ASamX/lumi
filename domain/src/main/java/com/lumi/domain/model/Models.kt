@@ -105,7 +105,8 @@ data class UserPreferences(
     val allergies: String = "",
     val personality: LumiPersonality = LumiPersonality.GENTLE,
     val checkInSchedule: CheckInSchedule = CheckInSchedule.NONE,
-    val onboardingComplete: Boolean = false
+    val onboardingComplete: Boolean = false,
+    val lastTab: String? = null
 )
 
 data class LumiMessage(

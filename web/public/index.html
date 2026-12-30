@@ -11,6 +11,7 @@
          background:var(--cream); color:var(--ink); display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px; }
   main { width:100%; max-width:420px; background:var(--card); border-radius:28px; padding:32px 24px; text-align:center;
          box-shadow:0 12px 40px rgba(48,48,68,.08); }
+  .tagline { margin:6px 0 0; font-size:15px; color:#7b6b8f; }
   img { width:132px; height:132px; border-radius:32px; }
   h1 { font-size:30px; margin:18px 0 6px; letter-spacing:.2px; }
   p.lead { color:var(--soft); font-size:15px; line-height:1.6; margin:0 0 22px; }
@@ -28,6 +29,7 @@
 <main>
   <img src="logo.png" alt="Lumi">
   <h1 id="title">Lumi</h1>
+  <p class="tagline" id="tagline">A little care through every cycle.</p>
   <p class="lead" id="lead">A free period and PMS companion. A small robot who checks in, a cycle estimate, drinks and food, self-care and a private journal. No ads.</p>
   <a class="button" id="download" href="lumi-0.1.0.apk">Download for Android</a>
   <div class="version" id="version">Version 0.1.0 · Android 8.0 and newer</div>
@@ -38,9 +40,9 @@
 </main>
 <script>
   const copy = {
-    en: { title:"Lumi", lead:"A free period and PMS companion. A small robot who checks in, a cycle estimate, drinks and food, self-care and a private journal. No ads.",
+    en: { title:"Lumi", tagline:"A little care through every cycle.", lead:"A free period and PMS companion. A small robot who checks in, a cycle estimate, drinks and food, self-care and a private journal. No ads.",
           download:"Download for Android", version:"Version 0.1.0 · Android 8.0 and newer", privacy:"Privacy", other:"العربية" },
-    ar: { title:"لومي", lead:"رفيقة مجانية للدورة وأعراض ما قبل الدورة. روبوت صغير يسأل عليك، تقدير للدورة، مشروبات وأكل، اهتمام بالنفس، ومذكرات خاصة. بدون إعلانات.",
+    ar: { title:"لومي – رفيقتك خلال الدورة", tagline:"شوية حنية في كل دورة.", lead:"رفيقة مجانية للدورة وأعراض ما قبل الدورة. روبوت صغير يسأل عليك، تقدير للدورة، مشروبات وأكل، اهتمام بالنفس، ومذكرات خاصة. بدون إعلانات.",
           download:"نزّلي لأندرويد", version:"الإصدار 0.1.0 · أندرويد 8.0 وأحدث", privacy:"الخصوصية", other:"English" }
   };
   let lang = 'en';
@@ -49,6 +51,7 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.getElementById('title').textContent = c.title;
+    document.getElementById('tagline').textContent = c.tagline;
     document.getElementById('lead').textContent = c.lead;
     document.getElementById('download').textContent = c.download;
     document.getElementById('version').textContent = c.version;

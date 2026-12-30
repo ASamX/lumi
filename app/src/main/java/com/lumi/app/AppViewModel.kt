@@ -2,6 +2,7 @@ package com.lumi.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import com.lumi.domain.model.Language
 import com.lumi.domain.auth.AuthRepository
 import com.lumi.domain.repository.PreferencesRepository
@@ -17,14 +18,19 @@ data class AppState(
     val language: Language = Language.ENGLISH,
     val onboardingComplete: Boolean = false,
     val signedIn: Boolean = false,
-    val displayName: String? = null
+    val displayName: String? = null,
+    val lastTab: String? = null
 )
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository,
     authRepository: AuthRepository
 ) : ViewModel() {
+
+    fun onTabSelected(route: String) {
+        viewModelScope.launch { preferencesRepository.setLastTab(route) }
+    }
 
     val state: StateFlow<AppState> = combine(
         preferencesRepository.observe(),
@@ -36,7 +42,8 @@ class AppViewModel @Inject constructor(
             language = override.language ?: prefs.language,
             onboardingComplete = override.onboardingComplete ?: prefs.onboardingComplete,
             signedIn = override.onboardingComplete != null || user != null,
-            displayName = user?.displayName
+            displayName = user?.displayName,
+            lastTab = prefs.lastTab
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppState())
 }

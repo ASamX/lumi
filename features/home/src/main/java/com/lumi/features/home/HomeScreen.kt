@@ -50,11 +50,49 @@ import com.lumi.domain.model.LumiState
 import com.lumi.domain.model.Mood
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extra by viewModel.extra.collectAsStateWithLifecycle()
+    HomeBody(
+        state = state,
+        extra = extra,
+        onSetLumiState = viewModel::setLumiState,
+        onSaveMood = viewModel::saveMood,
+        onTalk = viewModel::talk,
+        onSignOut = viewModel::signOut,
+        onDeleteAccount = viewModel::deleteAccount,
+        onAddLastPeriodStart = viewModel::addLastPeriodStart
+    )
+}
+
+/** Renders the Home screen from a fixed state, for screenshots and previews. */
+@Composable
+fun HomePreview(state: HomeUiState, extra: HomeViewModel.Extra = HomeViewModel.Extra()) {
+    HomeBody(
+        state = state,
+        extra = extra,
+        onSetLumiState = {},
+        onSaveMood = {},
+        onTalk = {},
+        onSignOut = {},
+        onDeleteAccount = {},
+        onAddLastPeriodStart = {}
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun HomeBody(
+    state: HomeUiState,
+    extra: HomeViewModel.Extra,
+    onSetLumiState: (LumiState) -> Unit,
+    onSaveMood: (Mood) -> Unit,
+    onTalk: (String) -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    onAddLastPeriodStart: (java.time.LocalDate) -> Unit
+) {
     val strings = LocalLumiStrings.current
     val locale = if (state.language == Language.ARABIC) Locale("ar") else Locale.ENGLISH
 
@@ -62,6 +100,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     var showTalk by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
     var showAccount by remember { mutableStateOf(false) }
+    var showCare by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -70,7 +109,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(14.dp))
         val greeting = when (state.partOfDay) {
             0 -> strings.goodMorning
             1 -> strings.goodAfternoon
@@ -82,11 +121,21 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = if (name.isEmpty()) greeting else "$greeting, $name",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (name.isEmpty()) greeting else "$greeting, $name",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = com.lumi.core.common.LumiDates.formatMonthDay(
+                        java.time.LocalDate.now(),
+                        locale
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             androidx.compose.material3.IconButton(onClick = { showAccount = true }) {
                 androidx.compose.material3.Icon(
                     imageVector = Icons.Rounded.Person,
@@ -103,12 +152,19 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                LumiRobot(state = forcedRobotState ?: state.lumiState, size = 170.dp)
+                LumiRobot(state = forcedRobotState ?: state.lumiState, size = 150.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = strings.lumiHello,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
                 Spacer(Modifier.height(12.dp))
                 LumiPrimaryButton(
                     text = strings.talkToLumi,
                     onClick = {
-                        viewModel.setLumiState(LumiState.GREETING)
+                        onSetLumiState(LumiState.GREETING)
                         showTalk = true
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -116,7 +172,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Cycle estimate
         LumiCard {
@@ -179,6 +235,13 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                         )
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = state.todayMood?.let { strings.checkInDone(moodLabel(it, strings)) }
+                        ?: strings.checkInPending,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(12.dp))
                 LumiSecondaryButton(
                     text = strings.addLastPeriod,
@@ -194,19 +257,22 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Quick check-in
         LumiCard {
             Column {
                 Text(text = strings.checkInTitle, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 3
+                ) {
                     Mood.entries.forEach { mood ->
                         SelectChip(
                             text = moodLabel(mood, strings),
                             selected = state.todayMood == mood,
-                            onClick = { viewModel.saveMood(mood) }
+                            onClick = { onSaveMood(mood) }
                         )
                     }
                 }
@@ -221,7 +287,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Suggestion
         state.suggestion?.let { item ->
@@ -244,6 +310,11 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                         text = item.why(state.language),
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = strings.selfCareToday,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -254,15 +325,33 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 Text(text = strings.takeCare, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = strings.careComing,
+                    text = strings.careQuickBody,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                EstimateBadge(text = strings.comingSoon)
+                LumiSecondaryButton(
+                    text = strings.careQuickCta,
+                    onClick = { showCare = true },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
-        Spacer(Modifier.height(28.dp))
+        // The navigation bar is drawn by the shell; this keeps the last card clear of it.
+        Spacer(Modifier.height(96.dp))
+    }
+
+    if (showCare) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showCare = false },
+            title = { Text(strings.takeCare) },
+            text = { Text(strings.careQuickDone) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showCare = false }) {
+                    Text(strings.careDialogClose)
+                }
+            }
+        )
     }
 
     if (showTalk) {
@@ -272,7 +361,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         ) {
             TalkSheet(
                 messages = extra.messages,
-                onSend = viewModel::talk,
+                onSend = onTalk,
                 lumiState = state.lumiState,
                 language = state.language
             )
@@ -288,11 +377,11 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 name = state.userName,
                 onSignOut = {
                     showAccount = false
-                    viewModel.signOut()
+                    onSignOut()
                 },
                 onDelete = {
                     showAccount = false
-                    viewModel.deleteAccount()
+                    onDeleteAccount()
                 }
             )
         }
@@ -302,7 +391,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         PeriodDialog(
             onDismiss = { showPeriodDialog = false },
             onConfirm = { date ->
-                viewModel.addLastPeriodStart(date)
+                onAddLastPeriodStart(date)
                 showPeriodDialog = false
             }
         )
