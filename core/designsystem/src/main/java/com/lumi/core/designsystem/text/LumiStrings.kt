@@ -74,6 +74,9 @@ interface LumiStrings {
     val authErrorGeneric: String
     val authSignOut: String
     val authDeleteAccount: String
+    val authConsent: String
+    val authPrivacyLink: String
+    val authConsentRequired: String
     val authSwitchToSignIn: String
     val authSwitchToSignUp: String
     val cycleLengthUnknown: String
@@ -215,6 +218,9 @@ object EnglishStrings : LumiStrings {
     override val authErrorGeneric = "Something went wrong. Try again."
     override val authSignOut = "Sign out"
     override val authDeleteAccount = "Delete my account and data"
+    override val authConsent = "I agree to the Privacy Policy"
+    override val authPrivacyLink = "Privacy Policy"
+    override val authConsentRequired = "Please agree to the Privacy Policy to continue."
     override val authSwitchToSignIn = "I already have an account"
     override val authSwitchToSignUp = "Create a new account"
     override val cycleLengthUnknown = "Not set"
@@ -360,6 +366,9 @@ object ArabicStrings : LumiStrings {
     override val authErrorGeneric = "حصلت مشكلة. جرّبي تاني."
     override val authSignOut = "تسجيل الخروج"
     override val authDeleteAccount = "احذفي حسابي وبياناتي"
+    override val authConsent = "أوافق على سياسة الخصوصية"
+    override val authPrivacyLink = "سياسة الخصوصية"
+    override val authConsentRequired = "لازم توافقي على سياسة الخصوصية عشان تكملي."
     override val authSwitchToSignIn = "عندي حساب بالفعل"
     override val authSwitchToSignUp = "أعمل حساب جديد"
     override val cycleLengthUnknown = "مش محدد"

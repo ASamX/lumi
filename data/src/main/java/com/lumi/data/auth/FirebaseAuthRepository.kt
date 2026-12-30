@@ -35,7 +35,7 @@ class FirebaseAuthRepository @Inject constructor(
         awaitClose { auth.removeAuthStateListener(listener) }
     }
 
-    override suspend fun signUp(email: String, password: String, name: String) {
+    override suspend fun signUp(email: String, password: String, name: String, consentVersion: String) {
         runAuth {
             val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
             val user = result.user ?: throw AuthException(AuthError.UNKNOWN)
@@ -46,14 +46,18 @@ class FirebaseAuthRepository @Inject constructor(
                     mapOf(
                         "name" to cleanName,
                         "email" to email.trim(),
-                        "createdAt" to FieldValue.serverTimestamp()
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "privacyConsentVersion" to consentVersion,
+                        "privacyConsentAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
             } else {
                 firestore.collection("users").document(user.uid).set(
                     mapOf(
                         "email" to email.trim(),
-                        "createdAt" to FieldValue.serverTimestamp()
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "privacyConsentVersion" to consentVersion,
+                        "privacyConsentAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
             }

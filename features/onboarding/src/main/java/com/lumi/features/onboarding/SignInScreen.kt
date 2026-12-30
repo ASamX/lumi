@@ -1,6 +1,7 @@
 package com.lumi.features.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,12 +37,26 @@ import com.lumi.domain.auth.AuthError
 import com.lumi.domain.model.LumiState
 
 @Composable
+private fun openPrivacyPolicy() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    runCatching {
+        context.startActivity(
+            android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(com.lumi.domain.auth.LumiPolicy.PRIVACY_URL)
+            )
+        )
+    }
+}
+
+@Composable
 fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val strings = LocalLumiStrings.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
+    var consent by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -106,14 +121,36 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small
                 )
+                if (state.creatingAccount) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = consent,
+                            onCheckedChange = { consent = it }
+                        )
+                        Column {
+                            Text(
+                                text = strings.authConsent,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            LumiTextButton(
+                                text = strings.authPrivacyLink,
+                                onClick = { openPrivacyPolicy() }
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
                 LumiPrimaryButton(
                     text = if (state.creatingAccount) strings.authSignUp else strings.authSignIn,
                     onClick = {
-                        if (state.creatingAccount) viewModel.signUp(email, password, name)
+                        if (state.creatingAccount) viewModel.signUp(email, password, name, consent)
                         else viewModel.signIn(email, password)
                     },
-                    enabled = !state.working,
+                    enabled = !state.working && (!state.creatingAccount || consent),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!state.creatingAccount) {
@@ -142,6 +179,7 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
                 "emailInUse" -> strings.authErrorEmailInUse
                 "wrongPassword" -> strings.authErrorWrongPassword
                 "network" -> strings.authErrorNetwork
+                "consent" -> strings.authConsentRequired
                 else -> strings.authErrorGeneric
             }
             Text(

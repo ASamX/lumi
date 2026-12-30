@@ -103,45 +103,53 @@ jobs:
       - name: Assemble debug for the screenshot run
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
 
-      - name: Capture screenshots on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: default
-          arch: x86_64
-          profile: pixel_5
-          disable-animations: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set -e
-            mkdir -p shots
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            shot() { sleep 4; adb exec-out screencap -p > "shots/$1.png"; }
-            launch() { adb shell am force-stop com.lumi.app; sleep 1; adb shell am start -n com.lumi.app/.MainActivity "$@" > /dev/null; }
-            launch -e lumi_lang en; shot 01-welcome-en
-            launch -e lumi_lang ar; shot 02-welcome-ar
-            launch -e lumi_lang en -e lumi_step 1; shot 03-cycle-setup-en
-            launch -e lumi_lang ar -e lumi_step 1; shot 04-cycle-setup-ar
-            launch -e lumi_lang en -e lumi_step 2; shot 05-preferences-en
-            launch -e lumi_lang ar -e lumi_step 2; shot 06-preferences-ar
-            launch -e lumi_lang en -e lumi_step 3; shot 07-personality-en
-            launch -e lumi_lang ar -e lumi_step 3; shot 08-personality-ar
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home; shot 09-home-en
-            launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab home; shot 10-home-ar
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab cycle; shot 11-cycle-tab-en
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab nourish; shot 12-nourish-tab-en
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab care; shot 13-care-tab-en
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab lumi; shot 14-lumi-tab-en
-            launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab cycle; shot 15-cycle-tab-ar
-            launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab nourish; shot 16-nourish-tab-ar
-            launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab care; shot 17-care-tab-ar
-            launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab lumi; shot 18-lumi-tab-ar
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot idle; shot 19-robot-idle
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot greeting; shot 20-robot-greeting
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot thinking; shot 21-robot-thinking
-            launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot comforting; shot 22-robot-comforting
-            ls -l shots
+      - name: Create and boot an emulator (software rendering)
+        run: |
+          set -e
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            -n lumi -k "system-images;android-34;default;x86_64" -d pixel_5 --force
+          "$ANDROID_HOME/emulator/emulator" -avd lumi -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -accel off -memory 2048 &
+          adb start-server
+          adb wait-for-device
+          for i in $(seq 1 120); do
+            if adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -q 1; then
+              echo "booted after $((i*5))s"; break
+            fi
+            sleep 5
+          done
+          adb shell getprop sys.boot_completed
+
+      - name: Capture screenshots
+        run: |
+          set -e
+          mkdir -p shots
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          shot() { sleep 5; adb exec-out screencap -p > "shots/$1.png"; }
+          launch() { adb shell am force-stop com.lumi.app; sleep 1; adb shell am start -n com.lumi.app/.MainActivity "$@" > /dev/null; }
+          launch -e lumi_lang en; shot 01-welcome-en
+          launch -e lumi_lang ar; shot 02-welcome-ar
+          launch -e lumi_lang en -e lumi_step 1; shot 03-cycle-setup-en
+          launch -e lumi_lang ar -e lumi_step 1; shot 04-cycle-setup-ar
+          launch -e lumi_lang en -e lumi_step 2; shot 05-preferences-en
+          launch -e lumi_lang ar -e lumi_step 2; shot 06-preferences-ar
+          launch -e lumi_lang en -e lumi_step 3; shot 07-personality-en
+          launch -e lumi_lang ar -e lumi_step 3; shot 08-personality-ar
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home; shot 09-home-en
+          launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab home; shot 10-home-ar
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab cycle; shot 11-cycle-tab-en
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab nourish; shot 12-nourish-tab-en
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab care; shot 13-care-tab-en
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab lumi; shot 14-lumi-tab-en
+          launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab cycle; shot 15-cycle-tab-ar
+          launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab nourish; shot 16-nourish-tab-ar
+          launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab care; shot 17-care-tab-ar
+          launch -e lumi_lang ar -ez lumi_onboarded true -e lumi_tab lumi; shot 18-lumi-tab-ar
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot idle; shot 19-robot-idle
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot greeting; shot 20-robot-greeting
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot thinking; shot 21-robot-thinking
+          launch -e lumi_lang en -ez lumi_onboarded true -e lumi_tab home -e lumi_robot comforting; shot 22-robot-comforting
+          ls -l shots
 
       - uses: actions/upload-artifact@v4
         with:

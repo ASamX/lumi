@@ -33,7 +33,7 @@ class SignInViewModel @Inject constructor(
         _state.update { it.copy(creatingAccount = !it.creatingAccount, message = null) }
     }
 
-    fun signUp(email: String, password: String, name: String) {
+    fun signUp(email: String, password: String, name: String, consentGiven: Boolean) {
         if (!looksLikeEmail(email) || password.length < 6) {
             _state.update {
                 it.copy(
@@ -43,9 +43,13 @@ class SignInViewModel @Inject constructor(
             }
             return
         }
+        if (!consentGiven) {
+            _state.update { it.copy(message = "consent", isError = true) }
+            return
+        }
         _state.update { it.copy(working = true, message = null) }
         viewModelScope.launch {
-            runCatching { authRepository.signUp(email, password, name) }
+            runCatching { authRepository.signUp(email, password, name, com.lumi.domain.auth.LumiPolicy.VERSION) }
                 .onSuccess {
                     _state.update { s -> s.copy(working = false, message = "verify", isError = false) }
                 }
