@@ -221,9 +221,9 @@ private fun CycleStep(
             Text(text = strings.regularityLabel, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectChip(strings.regular, state.regularity == Regularity.REGULAR) { onRegularity(Regularity.REGULAR) }
-                SelectChip(strings.irregular, state.regularity == Regularity.IRREGULAR) { onRegularity(Regularity.IRREGULAR) }
-                SelectChip(strings.notSure, state.regularity == Regularity.UNSURE) { onRegularity(Regularity.UNSURE) }
+                SelectChip(text = strings.regular, selected = state.regularity == Regularity.REGULAR, onClick = { onRegularity(Regularity.REGULAR) })
+                SelectChip(text = strings.irregular, selected = state.regularity == Regularity.IRREGULAR, onClick = { onRegularity(Regularity.IRREGULAR) })
+                SelectChip(text = strings.notSure, selected = state.regularity == Regularity.UNSURE, onClick = { onRegularity(Regularity.UNSURE) })
             }
         }
     }
