@@ -26,7 +26,7 @@ class PreferencesDataSource @Inject constructor(
         context.lumiDataStore.edit { block(it) }
     }
 
-    companion object Keys {
+    companion object {
         val LANGUAGE = stringPreferencesKey("language")
         val FAVOURITES = stringSetPreferencesKey("favourite_ids")
         val DISLIKES = stringSetPreferencesKey("disliked_ids")
