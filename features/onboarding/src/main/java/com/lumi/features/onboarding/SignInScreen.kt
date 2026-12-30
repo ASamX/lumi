@@ -36,9 +36,7 @@ import com.lumi.core.designsystem.theme.LocalLumiStrings
 import com.lumi.domain.auth.AuthError
 import com.lumi.domain.model.LumiState
 
-@Composable
-private fun openPrivacyPolicy() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+private fun openPrivacyPolicy(context: android.content.Context) {
     runCatching {
         context.startActivity(
             android.content.Intent(
@@ -57,6 +55,7 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
     var password by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var consent by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(
         modifier = Modifier
@@ -138,7 +137,7 @@ fun SignInScreen(viewModel: SignInViewModel = hiltViewModel()) {
                             )
                             LumiTextButton(
                                 text = strings.authPrivacyLink,
-                                onClick = { openPrivacyPolicy() }
+                                onClick = { openPrivacyPolicy(context) }
                             )
                         }
                     }
