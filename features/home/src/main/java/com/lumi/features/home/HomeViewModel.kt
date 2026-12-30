@@ -46,7 +46,7 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
-    authRepository: com.lumi.domain.auth.AuthRepository,
+    private val authRepository: com.lumi.domain.auth.AuthRepository,
     private val cycleRepository: CycleRepository,
     private val checkInRepository: CheckInRepository,
     getCycleEstimate: GetCycleEstimateUseCase,
@@ -122,6 +122,17 @@ class HomeViewModel @Inject constructor(
             _extra.update { it.copy(lumiState = LumiState.GREETING) }
             delay(RESPONDING_MS)
             _extra.update { it.copy(lumiState = LumiState.IDLE) }
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch { authRepository.signOut() }
+    }
+
+    fun deleteAccount() {
+        viewModelScope.launch {
+            runCatching { authRepository.deleteAccount() }
+                .onFailure { authRepository.signOut() }
         }
     }
 

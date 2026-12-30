@@ -38,6 +38,7 @@ import com.lumi.core.designsystem.component.LumiPrimaryButton
 import com.lumi.core.designsystem.component.LumiRobot
 import com.lumi.core.designsystem.component.LumiSecondaryButton
 import com.lumi.core.designsystem.component.LumiTextButton
+import com.lumi.core.designsystem.component.LumiSecondaryButton
 import com.lumi.core.designsystem.component.SelectChip
 import com.lumi.core.designsystem.theme.LocalLumiStrings
 import com.lumi.domain.model.CyclePhase
@@ -58,6 +59,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val forcedRobotState = com.lumi.core.common.screenshot.ScreenshotOverrides.robotState
     var showTalk by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
+    var showAccount by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -73,10 +75,24 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             else -> strings.goodEvening
         }
         val name = state.userName?.trim().orEmpty()
-        Text(
-            text = if (name.isEmpty()) greeting else "$greeting, $name",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (name.isEmpty()) greeting else "$greeting, $name",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.weight(1f)
+            )
+            androidx.compose.material3.IconButton(onClick = { showAccount = true }) {
+                androidx.compose.material3.Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Rounded.Person,
+                    contentDescription = strings.authSignIn,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         // Lumi hero
@@ -261,6 +277,25 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         }
     }
 
+    if (showAccount) {
+        ModalBottomSheet(
+            onDismissRequest = { showAccount = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            AccountSheet(
+                name = state.userName,
+                onSignOut = {
+                    showAccount = false
+                    viewModel.signOut()
+                },
+                onDelete = {
+                    showAccount = false
+                    viewModel.deleteAccount()
+                }
+            )
+        }
+    }
+
     if (showPeriodDialog) {
         PeriodDialog(
             onDismiss = { showPeriodDialog = false },
@@ -323,6 +358,22 @@ private fun TalkSheet(
             },
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun AccountSheet(name: String?, onSignOut: () -> Unit, onDelete: () -> Unit) {
+    val strings = LocalLumiStrings.current
+    Column(modifier = Modifier.padding(24.dp)) {
+        Text(
+            text = name?.takeIf { it.isNotBlank() } ?: strings.authName,
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(Modifier.height(20.dp))
+        LumiSecondaryButton(text = strings.authSignOut, onClick = onSignOut, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        LumiTextButton(text = strings.authDeleteAccount, onClick = onDelete, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(24.dp))
     }
 }
