@@ -129,7 +129,7 @@ object EnglishStrings : LumiStrings {
     override val welcomeBody =
         "A little friend who understands your cycle and helps you care for yourself."
     override val welcomeStart = "Let's get started"
-    override val privacyLine = "Free, no ads, no account. Everything stays on this phone."
+    override val privacyLine = "Free, no ads. Your records live in your account, and your journal and notes are encrypted on this phone."
 
     override val cycleSetupTitle = "Your cycle"
     override val cycleSetupBody =
@@ -255,7 +255,7 @@ object ArabicStrings : LumiStrings {
     override val welcomeTitle = "أهلاً، أنا لومي."
     override val welcomeBody = "رفيقة هادية لدورتك، ولأكلك وشربك، ولليوم اللي محتاجة فيه شوية اهتمام."
     override val welcomeStart = "يلا نبدأ"
-    override val privacyLine = "مجاني، مفيش إعلانات، ومفيش حساب. كل حاجة بتفضل على تليفونك."
+    override val privacyLine = "مجاني، مفيش إعلانات. بياناتك في حسابك، ومذكراتك وملاحظاتك مشفّرة على تليفونك."
 
     override val cycleSetupTitle = "دورتك"
     override val cycleSetupBody = "اكتبي أول يوم لآخر دورة عشان لومي تقدّر اللي جاي. تقدري تتخطي وتضيفيه بعدين."

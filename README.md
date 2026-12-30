@@ -1,8 +1,13 @@
 # Lumi
 
 A free period and PMS wellness companion for Android: a small robot called Lumi, a cycle
-estimate, a drinks and food library, self-care, and a private journal. No account, no ads,
-no analytics. Everything is stored on the phone.
+estimate, a drinks and food library, self-care, and a private journal. No ads, no analytics.
+
+The app has accounts: she signs up with an email and password, confirms the email, and her
+records live in her account so the same account opens on another phone. The phone keeps a
+local copy so the app still works offline and syncs when the connection returns. Journal
+entries and check-in notes are encrypted on the device before they are stored or synced, and
+that key never leaves the phone.
 
 This repository is the **foundation sprint**. What is real and what is a placeholder is
 listed at the bottom.
@@ -40,13 +45,19 @@ of the owner's Google Drive.
 `isMinifyEnabled` and `isShrinkResources` are both false on purpose: nothing is stripped out
 of the code to save space.
 
-## Privacy
+## Privacy and accounts
 
-- No network code, no analytics, no server.
-- Cycle records and check-ins live in Room; journal text and check-in notes are encrypted with
-  an AES-256-GCM key held in the Android Keystore.
-- `android:allowBackup="false"` and the data extraction rules exclude everything, so the
-  private records are not copied off the device by backup.
+- Firebase (free Spark plan, project `lumi-5367c`, region eur3) holds the account and the
+  synced records: Firestore for the data, Firebase Auth for email and password with a
+  verification email. No analytics product is enabled and no advertising SDK is present.
+- Journal text and check-in notes are encrypted with an AES-256-GCM key held in the Android
+  Keystore before they are written, so the server only ever stores ciphertext for those fields.
+- The phone keeps a local Room copy and is the source of truth while offline; writes queue and
+  sync when the connection returns.
+- `android:allowBackup="false"` and the data extraction rules exclude the local database from
+  device and cloud backup.
+- Deleting the account removes the account and its stored records.
+- The Firebase config arrives as a repository secret at build time; it is not committed.
 
 ## The robot
 
