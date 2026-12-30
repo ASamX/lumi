@@ -149,8 +149,8 @@ private fun CycleStep(
     state: OnboardingState,
     locale: Locale,
     onDate: (LocalDate) -> Unit,
-    onCycleLength: (Int) -> Unit,
-    onPeriodLength: (Int) -> Unit,
+    onCycleLength: (Int?) -> Unit,
+    onPeriodLength: (Int?) -> Unit,
     onRegularity: (Regularity) -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
@@ -352,6 +352,7 @@ private fun PreferencesStep(
     LumiTextButton(strings.backLabel, onBack, Modifier.fillMaxWidth())
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonalityStep(
     state: OnboardingState,
