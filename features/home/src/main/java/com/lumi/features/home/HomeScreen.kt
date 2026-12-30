@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -87,7 +89,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             )
             androidx.compose.material3.IconButton(onClick = { showAccount = true }) {
                 androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.Person,
+                    imageVector = Icons.Rounded.Person,
                     contentDescription = strings.authSignIn,
                     tint = MaterialTheme.colorScheme.primary
                 )
