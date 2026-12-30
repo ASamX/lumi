@@ -30,6 +30,8 @@ interface LumiStrings {
     val prefsTitle: String
     val prefsBody: String
     val favouritesLabel: String
+    val favouriteDrinks: String
+    val favouriteFoods: String
     val dislikesLabel: String
     val dietaryLabel: String
     val allergiesLabel: String
@@ -149,6 +151,8 @@ object EnglishStrings : LumiStrings {
     override val prefsBody =
         "Lumi only suggests drinks and food you actually like. Allergies are kept apart from dislikes."
     override val favouritesLabel = "Favourites"
+    override val favouriteDrinks = "Favourite drinks"
+    override val favouriteFoods = "Favourite foods"
     override val dislikesLabel = "Not for me"
     override val dietaryLabel = "Dietary preferences"
     override val allergiesLabel = "Allergies (always avoided)"
@@ -271,6 +275,8 @@ object ArabicStrings : LumiStrings {
     override val prefsTitle = "اللي بتحبيه"
     override val prefsBody = "لومي بترشّح بس اللي بتحبيه فعلاً. الحساسية منفصلة عن اللي مش بتحبيه."
     override val favouritesLabel = "المفضلة"
+    override val favouriteDrinks = "مشروبات بتحبيها"
+    override val favouriteFoods = "أكل بتحبيه"
     override val dislikesLabel = "مش بحبه"
     override val dietaryLabel = "نظام الأكل"
     override val allergiesLabel = "حساسية (بتتجنب دايماً)"

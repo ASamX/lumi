@@ -289,10 +289,22 @@ private fun PreferencesStep(
     )
     Spacer(Modifier.height(20.dp))
 
-    Text(text = strings.favouritesLabel, style = MaterialTheme.typography.titleMedium)
+    Text(text = strings.favouriteDrinks, style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        state.library.forEach { item ->
+        state.library.filter { it.kind == com.lumi.domain.model.NourishKind.DRINK }.forEach { item ->
+            SelectChip(
+                text = item.name(state.language),
+                selected = item.id in state.favourites,
+                onClick = { onFavourite(item.id) }
+            )
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Text(text = strings.favouriteFoods, style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(8.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.library.filter { it.kind == com.lumi.domain.model.NourishKind.FOOD }.forEach { item ->
             SelectChip(
                 text = item.name(state.language),
                 selected = item.id in state.favourites,
