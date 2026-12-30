@@ -67,12 +67,14 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             .padding(horizontal = 20.dp)
     ) {
         Spacer(Modifier.height(20.dp))
+        val greeting = when (state.partOfDay) {
+            0 -> strings.goodMorning
+            1 -> strings.goodAfternoon
+            else -> strings.goodEvening
+        }
+        val name = state.userName?.trim().orEmpty()
         Text(
-            text = when (state.partOfDay) {
-                0 -> strings.goodMorning
-                1 -> strings.goodAfternoon
-                else -> strings.goodEvening
-            },
+            text = if (name.isEmpty()) greeting else "$greeting, $name",
             style = MaterialTheme.typography.headlineMedium
         )
         Spacer(Modifier.height(12.dp))

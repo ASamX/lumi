@@ -55,6 +55,27 @@ interface LumiStrings {
     val scheduleEvening: String
     val scheduleCustom: String
     val scheduleNone: String
+    val authCreateTitle: String
+    val authSignInTitle: String
+    val authEmail: String
+    val authPassword: String
+    val authName: String
+    val authNameHint: String
+    val authSignUp: String
+    val authSignIn: String
+    val authForgot: String
+    val authResetSent: String
+    val authVerifyNotice: String
+    val authErrorInvalidEmail: String
+    val authErrorWrongPassword: String
+    val authErrorEmailInUse: String
+    val authErrorWeakPassword: String
+    val authErrorNetwork: String
+    val authErrorGeneric: String
+    val authSignOut: String
+    val authDeleteAccount: String
+    val authSwitchToSignIn: String
+    val authSwitchToSignUp: String
     val cycleLengthUnknown: String
     val periodLengthUnknown: String
     val finishSetup: String
@@ -175,6 +196,27 @@ object EnglishStrings : LumiStrings {
     override val scheduleEvening = "Evening"
     override val scheduleCustom = "Custom time"
     override val scheduleNone = "No scheduled check-ins"
+    override val authCreateTitle = "Create your account"
+    override val authSignInTitle = "Welcome back"
+    override val authEmail = "Email"
+    override val authPassword = "Password"
+    override val authName = "Your name"
+    override val authNameHint = "So Lumi can call you by it"
+    override val authSignUp = "Create account"
+    override val authSignIn = "Sign in"
+    override val authForgot = "Forgot password?"
+    override val authResetSent = "Check your email for a reset link."
+    override val authVerifyNotice = "We sent you a confirmation email. Confirm it when you can."
+    override val authErrorInvalidEmail = "That email does not look right."
+    override val authErrorWrongPassword = "Email or password is not right."
+    override val authErrorEmailInUse = "There is already an account with this email."
+    override val authErrorWeakPassword = "Use at least 6 characters."
+    override val authErrorNetwork = "No connection right now. Try again when you are online."
+    override val authErrorGeneric = "Something went wrong. Try again."
+    override val authSignOut = "Sign out"
+    override val authDeleteAccount = "Delete my account and data"
+    override val authSwitchToSignIn = "I already have an account"
+    override val authSwitchToSignUp = "Create a new account"
     override val cycleLengthUnknown = "Not set"
     override val periodLengthUnknown = "Not set"
     override val finishSetup = "Finish setup"
@@ -299,6 +341,27 @@ object ArabicStrings : LumiStrings {
     override val scheduleEvening = "بالليل"
     override val scheduleCustom = "وقت أحدده"
     override val scheduleNone = "مفيش تنبيهات مجدولة"
+    override val authCreateTitle = "اعملي حسابك"
+    override val authSignInTitle = "أهلاً بيكي تاني"
+    override val authEmail = "الإيميل"
+    override val authPassword = "الباسورد"
+    override val authName = "اسمك"
+    override val authNameHint = "عشان لومي تنادي عليكي بيه"
+    override val authSignUp = "إنشاء الحساب"
+    override val authSignIn = "تسجيل الدخول"
+    override val authForgot = "نسيتي الباسورد؟"
+    override val authResetSent = "بعتنالك لينك على الإيميل تغيّري منه الباسورد."
+    override val authVerifyNotice = "بعتنالك إيميل تأكيد. أكديه لما تقدري."
+    override val authErrorInvalidEmail = "الإيميل شكله مش مظبوط."
+    override val authErrorWrongPassword = "الإيميل أو الباسورد مش مظبوط."
+    override val authErrorEmailInUse = "في حساب بالفعل بالإيميل ده."
+    override val authErrorWeakPassword = "الباسورد لازم ٦ حروف على الأقل."
+    override val authErrorNetwork = "مفيش اتصال دلوقتي. جرّبي لما ترجع الشبكة."
+    override val authErrorGeneric = "حصلت مشكلة. جرّبي تاني."
+    override val authSignOut = "تسجيل الخروج"
+    override val authDeleteAccount = "احذفي حسابي وبياناتي"
+    override val authSwitchToSignIn = "عندي حساب بالفعل"
+    override val authSwitchToSignUp = "أعمل حساب جديد"
     override val cycleLengthUnknown = "مش محدد"
     override val periodLengthUnknown = "مش محدد"
     override val finishSetup = "خلصت الإعداد"

@@ -39,12 +39,14 @@ data class HomeUiState(
     val personality: com.lumi.domain.model.LumiPersonality = com.lumi.domain.model.LumiPersonality.GENTLE,
     val lumiState: LumiState = LumiState.IDLE,
     val partOfDay: Int = 0,
+    val userName: String? = null,
     val today: LocalDate = LocalDate.now()
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
+    authRepository: com.lumi.domain.auth.AuthRepository,
     private val cycleRepository: CycleRepository,
     private val checkInRepository: CheckInRepository,
     getCycleEstimate: GetCycleEstimateUseCase,
@@ -76,15 +78,20 @@ class HomeViewModel @Inject constructor(
             personality = preferences.personality,
             lumiState = extra.lumiState,
             partOfDay = partOfDay(),
+            userName = userName,
             today = LocalDate.now()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private var preferencesSnapshot: UserPreferences = UserPreferences()
+    private var userName: String? = null
 
     init {
         viewModelScope.launch {
             preferencesRepository.observe().collect { preferencesSnapshot = it }
+        }
+        viewModelScope.launch {
+            authRepository.currentUser.collect { user -> userName = user?.displayName }
         }
     }
 

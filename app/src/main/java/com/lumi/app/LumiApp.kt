@@ -23,6 +23,7 @@ import com.lumi.core.designsystem.component.LumiRobot
 import com.lumi.core.designsystem.theme.LumiTheme
 import com.lumi.domain.model.LumiState
 import com.lumi.features.onboarding.OnboardingScreen
+import com.lumi.features.onboarding.SignInScreen
 
 @Composable
 fun LumiApp(viewModel: AppViewModel = hiltViewModel()) {
@@ -32,6 +33,8 @@ fun LumiApp(viewModel: AppViewModel = hiltViewModel()) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (state.loading) {
                 LumiSplash()
+            } else if (!state.signedIn) {
+                SignInScreen()
             } else if (!state.onboardingComplete) {
                 OnboardingScreen(onFinished = {})
             } else {

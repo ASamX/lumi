@@ -25,6 +25,17 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
+      - name: Write the Firebase config from the repository secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.LUMI_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::The LUMI_GOOGLE_SERVICES_JSON repository secret is empty or missing."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          python3 -c "import json;d=json.load(open('app/google-services.json'));print('firebase project:', d['project_info']['project_id'])"
+
       - name: Decode the Lumi release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.LUMI_KEYSTORE_BASE64 }}
@@ -77,6 +88,17 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-34;default;x86_64" > /dev/null
+
+      - name: Write the Firebase config from the repository secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.LUMI_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::The LUMI_GOOGLE_SERVICES_JSON repository secret is empty or missing."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          python3 -c "import json;d=json.load(open('app/google-services.json'));print('firebase project:', d['project_info']['project_id'])"
 
       - name: Assemble debug for the screenshot run
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
