@@ -48,8 +48,13 @@ interface LumiStrings {
     val balancedTitle: String
     val balancedBody: String
     val talkTitle: String
-    val talkOpened: String
-    val talkNudges: String
+    val scheduleMorning: String
+    val scheduleAfternoon: String
+    val scheduleEvening: String
+    val scheduleCustom: String
+    val scheduleNone: String
+    val cycleLengthUnknown: String
+    val periodLengthUnknown: String
     val finishSetup: String
 
     // Home
@@ -109,6 +114,8 @@ interface LumiStrings {
     fun lateBy(days: Int): String
     fun pmsAround(date: String): String
     fun cycleLengthLine(days: Int): String
+    fun confidenceHistory(cycles: Int): String
+    fun confidenceRough(): String
     fun loggedStart(date: String): String
 }
 
@@ -116,10 +123,10 @@ object EnglishStrings : LumiStrings {
     override val appName = "Lumi"
     override val languageName = "English"
 
-    override val welcomeTitle = "Hi, I'm Lumi."
+    override val welcomeTitle = "Hi! I'm Lumi."
     override val welcomeBody =
-        "A quiet companion for your cycle, your drinks and food, and the days you need a little care."
-    override val welcomeStart = "Get started"
+        "A little friend who understands your cycle and helps you care for yourself."
+    override val welcomeStart = "Let's get started"
     override val privacyLine = "Free, no ads, no account. Everything stays on this phone."
 
     override val cycleSetupTitle = "Your cycle"
@@ -159,8 +166,13 @@ object EnglishStrings : LumiStrings {
     override val balancedTitle = "Balanced"
     override val balancedBody = "Warm, and straight to the point."
     override val talkTitle = "When may Lumi speak?"
-    override val talkOpened = "Only when I open her"
-    override val talkNudges = "A gentle nudge at check-in time"
+    override val scheduleMorning = "Morning"
+    override val scheduleAfternoon = "Afternoon"
+    override val scheduleEvening = "Evening"
+    override val scheduleCustom = "Custom time"
+    override val scheduleNone = "No scheduled check-ins"
+    override val cycleLengthUnknown = "Not set"
+    override val periodLengthUnknown = "Not set"
     override val finishSetup = "Finish setup"
 
     override val goodMorning = "Good morning"
@@ -210,8 +222,11 @@ object EnglishStrings : LumiStrings {
     override val careComing = "Self-care, breathing and your private journal are next."
     override val lumiComing = "Lumi's conversations and personality grow here."
 
-    override fun expectedIn(days: Int): String =
-        if (days == 0) expectedToday() else "Period expected in $days days"
+    override fun expectedIn(days: Int): String = when (days) {
+        0 -> expectedToday()
+        1 -> "Period expected in 1 day"
+        else -> "Period expected in $days days"
+    }
 
     override fun expectedToday(): String = "Period expected today"
 
@@ -222,6 +237,11 @@ object EnglishStrings : LumiStrings {
     override fun cycleLengthLine(days: Int): String = "Cycle used: $days days"
 
     override fun loggedStart(date: String): String = "Last logged start: $date"
+
+    override fun confidenceHistory(cycles: Int): String =
+        if (cycles == 1) "Estimate from 1 earlier cycle" else "Estimate from $cycles earlier cycles"
+
+    override fun confidenceRough(): String = "Rough estimate, not enough history yet"
 }
 
 object ArabicStrings : LumiStrings {
@@ -268,8 +288,13 @@ object ArabicStrings : LumiStrings {
     override val balancedTitle = "متوازنة"
     override val balancedBody = "دافية وعلى طول في الموضوع."
     override val talkTitle = "لومي تتكلم إمتى؟"
-    override val talkOpened = "بس لما أفتحها"
-    override val talkNudges = "تنبيه هادي وقت المتابعة"
+    override val scheduleMorning = "الصبح"
+    override val scheduleAfternoon = "بعد الضهر"
+    override val scheduleEvening = "بالليل"
+    override val scheduleCustom = "وقت أحدده"
+    override val scheduleNone = "مفيش تنبيهات مجدولة"
+    override val cycleLengthUnknown = "مش محدد"
+    override val periodLengthUnknown = "مش محدد"
     override val finishSetup = "خلصت الإعداد"
 
     override val goodMorning = "صباح الخير"
@@ -319,8 +344,12 @@ object ArabicStrings : LumiStrings {
     override val careComing = "الاهتمام بالنفس والتنفس والمذكرات الخاصة هي الخطوة الجاية."
     override val lumiComing = "كلام لومي وشخصيتها هيكبروا هنا."
 
-    override fun expectedIn(days: Int): String =
-        if (days == 0) expectedToday() else "الدورة متوقعة بعد $days يوم"
+    override fun expectedIn(days: Int): String = when (days) {
+        0 -> expectedToday()
+        1 -> "الدورة متوقعة بكرة"
+        2 -> "الدورة متوقعة بعد يومين"
+        else -> "الدورة متوقعة بعد $days يوم"
+    }
 
     override fun expectedToday(): String = "الدورة متوقعة النهاردة"
 
@@ -331,4 +360,8 @@ object ArabicStrings : LumiStrings {
     override fun cycleLengthLine(days: Int): String = "طول الدورة المستخدم: $days يوم"
 
     override fun loggedStart(date: String): String = "آخر بداية مسجلة: $date"
+
+    override fun confidenceHistory(cycles: Int): String = "تقدير من $cycles دورة سابقة"
+
+    override fun confidenceRough(): String = "تقدير تقريبي، لسه مفيش سجل كفاية"
 }

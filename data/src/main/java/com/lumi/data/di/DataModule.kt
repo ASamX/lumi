@@ -48,9 +48,7 @@ abstract class DataModule {
         @Provides
         @Singleton
         fun provideDatabase(@ApplicationContext context: Context): LumiDatabase =
-            Room.databaseBuilder(context, LumiDatabase::class.java, "lumi.db")
-                .fallbackToDestructiveMigration()
-                .build()
+            Room.databaseBuilder(context, LumiDatabase::class.java, "lumi.db").build()
 
         @Provides
         fun provideCycleDao(database: LumiDatabase): CycleDao = database.cycleDao()

@@ -44,29 +44,23 @@ class TalkToLumiUseCase @Inject constructor() {
             LumiMessage(textEn = en, textAr = ar, state = state)
 
         val tired = listOf("tired", "exhausted", "sleep", "تعبان", "مرهق", "نوم").any { text.contains(it) }
-        val pain = listOf("pain", "cramp", "hurt", "وجع", "مغص", "ألم").any { text.contains(it) }
-        val sad = listOf("sad", "low", "cry", "زعلان", "مكتئب", "حزين").any { text.contains(it) }
-        val angry = listOf("angry", "annoyed", "irritable", "عصبي", "متضايق", "متنرفز").any { text.contains(it) }
+        val low = listOf("sad", "low", "cry", "زعلان", "مكتئب", "حزين").any { text.contains(it) }
+        val tense = listOf("angry", "annoyed", "irritable", "عصبي", "متضايق", "متنرفز").any { text.contains(it) }
 
         return when {
-            pain -> msg(
-                "Cramps are heavy. A warm compress on your belly and a warm drink can soften the edge. Go slow today.",
-                "المغص تقيل. كمادة دافية على بطنك ومشروب دافي بيهدّوا شوية. خدي يومك بهدوء.",
-                LumiState.COMFORTING
-            )
             tired -> msg(
-                "You sound tired. Rest is not a reward you have to earn. Can you lie down for ten minutes?",
-                "باين عليكي تعبانة. الراحة مش حاجة لازم تستاهليها. تقدري تنامي عشر دقايق؟",
+                "You sound tired. Rest is allowed, whenever you need it.",
+                "باين عليكي تعبانة. الراحة مسموحة، وقت ما تحتاجيها.",
                 LumiState.COMFORTING
             )
-            sad -> msg(
-                "I'm here. You don't have to explain anything. One slow breath with me?",
-                "أنا هنا. مش لازم تشرحي حاجة. نفس واحد بطيء معايا؟",
+            low -> msg(
+                "I'm here. You don't have to explain anything.",
+                "أنا هنا. مش لازم تشرحي حاجة.",
                 LumiState.COMFORTING
             )
-            angry -> msg(
-                "That feeling is allowed. Let's make the next ten minutes gentler, not bigger.",
-                "الإحساس ده مسموح. خلّي العشر دقايق الجاية أهدى، مش أكبر.",
+            tense -> msg(
+                "That feeling is allowed. Let's keep the next few minutes gentle.",
+                "الإحساس ده مسموح. خلّي الدقايق الجاية هادية.",
                 LumiState.COMFORTING
             )
             else -> when (personality) {

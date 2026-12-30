@@ -56,7 +56,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val locale = if (state.language == Language.ARABIC) Locale("ar") else Locale.ENGLISH
 
     var showTalk by remember { mutableStateOf(false) }
-    var showCare by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -134,10 +133,22 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = phaseLabel(state.estimate.phase, strings),
+                        text = when (state.estimate.confidence) {
+                            EstimateConfidence.BASED_ON_HISTORY -> strings.confidenceHistory(state.estimate.cyclesUsed)
+                            EstimateConfidence.ROUGH -> strings.confidenceRough()
+                            EstimateConfidence.NONE -> strings.estimateOnly
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    if (state.estimate.phase == CyclePhase.MENSTRUAL) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = phaseLabel(state.estimate.phase, strings),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                     state.estimate.pmsWindowStart?.let { pms ->
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -217,11 +228,19 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             Spacer(Modifier.height(16.dp))
         }
 
-        LumiSecondaryButton(
-            text = strings.takeCare,
-            onClick = { showCare = true },
-            modifier = Modifier.fillMaxWidth()
-        )
+        LumiCard {
+            Column {
+                Text(text = strings.takeCare, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = strings.careComing,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                EstimateBadge(text = strings.comingSoon)
+            }
+        }
         Spacer(Modifier.height(28.dp))
     }
 
@@ -236,15 +255,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 lumiState = state.lumiState,
                 language = state.language
             )
-        }
-    }
-
-    if (showCare) {
-        ModalBottomSheet(
-            onDismissRequest = { showCare = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
-            CareSheet()
         }
     }
 
@@ -314,34 +324,16 @@ private fun TalkSheet(
     }
 }
 
-@Composable
-private fun CareSheet() {
-    val strings = LocalLumiStrings.current
-    Column(modifier = Modifier.padding(20.dp)) {
-        Text(text = strings.careSheetTitle, style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(16.dp))
-        listOf(strings.careBreath, strings.careCompress, strings.careStretch).forEach { item ->
-            LumiCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(text = item, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    LumiTextButton(text = strings.careDone, onClick = {})
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-        }
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PeriodDialog(onDismiss: () -> Unit, onConfirm: (java.time.LocalDate) -> Unit) {
     val strings = LocalLumiStrings.current
-    val pickerState = androidx.compose.material3.rememberDatePickerState()
+    val pickerState = androidx.compose.material3.rememberDatePickerState(
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                utcTimeMillis <= System.currentTimeMillis()
+        }
+    )
     androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {

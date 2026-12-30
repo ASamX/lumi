@@ -8,7 +8,7 @@ import com.lumi.domain.model.Language
 import com.lumi.domain.model.LumiPersonality
 import com.lumi.domain.model.Mood
 import com.lumi.domain.model.NourishItem
-import com.lumi.domain.model.TalkPreference
+import com.lumi.domain.model.CheckInSchedule
 import com.lumi.domain.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -41,7 +41,7 @@ interface PreferencesRepository {
     suspend fun setDietary(values: Set<String>)
     suspend fun setAllergies(text: String)
     suspend fun setPersonality(personality: LumiPersonality)
-    suspend fun setTalkPreference(preference: TalkPreference)
+    suspend fun setCheckInSchedule(schedule: CheckInSchedule)
     suspend fun completeOnboarding()
 }
 

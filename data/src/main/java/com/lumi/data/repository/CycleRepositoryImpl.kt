@@ -30,8 +30,8 @@ class CycleRepositoryImpl @Inject constructor(
 
     override fun observeSettings(): Flow<CycleSettings> = preferences.data.map { prefs ->
         CycleSettings(
-            averageCycleLength = prefs[CYCLE_LENGTH]?.toIntOrNull() ?: 28,
-            periodLength = prefs[PERIOD_LENGTH]?.toIntOrNull() ?: 5,
+            averageCycleLength = prefs[CYCLE_LENGTH]?.toIntOrNull(),
+            periodLength = prefs[PERIOD_LENGTH]?.toIntOrNull(),
             regularity = runCatching { Regularity.valueOf(prefs[REGULARITY] ?: "UNSURE") }
                 .getOrDefault(Regularity.UNSURE),
             lastPeriodStart = prefs[LAST_PERIOD_START]?.let { value ->
@@ -41,6 +41,7 @@ class CycleRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addPeriodStart(date: LocalDate) {
+        if (date.isAfter(LocalDate.now())) return
         cycleDao.insert(
             CycleEntryEntity(
                 startEpochDay = date.toEpochDay(),
@@ -52,14 +53,25 @@ class CycleRepositoryImpl @Inject constructor(
 
     override suspend fun deleteEntry(id: Long) {
         cycleDao.delete(id)
+        val latest = cycleDao.latest()
+        preferences.edit { prefs ->
+            if (latest == null) {
+                prefs.remove(LAST_PERIOD_START)
+            } else {
+                prefs[LAST_PERIOD_START] = LocalDate.ofEpochDay(latest.startEpochDay).toString()
+            }
+        }
     }
 
     override suspend fun saveSettings(settings: CycleSettings) {
         preferences.edit { prefs ->
-            prefs[CYCLE_LENGTH] = settings.averageCycleLength.toString()
-            prefs[PERIOD_LENGTH] = settings.periodLength.toString()
+            val length = settings.averageCycleLength
+            val period = settings.periodLength
+            if (length == null) prefs.remove(CYCLE_LENGTH) else prefs[CYCLE_LENGTH] = length.toString()
+            if (period == null) prefs.remove(PERIOD_LENGTH) else prefs[PERIOD_LENGTH] = period.toString()
             prefs[REGULARITY] = settings.regularity.name
-            settings.lastPeriodStart?.let { prefs[LAST_PERIOD_START] = it.toString() }
+            val start = settings.lastPeriodStart
+            if (start == null) prefs.remove(LAST_PERIOD_START) else prefs[LAST_PERIOD_START] = start.toString()
         }
     }
 }

@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [CycleEntryEntity::class, CheckInEntity::class, JournalEntryEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class LumiDatabase : RoomDatabase() {
     abstract fun cycleDao(): CycleDao

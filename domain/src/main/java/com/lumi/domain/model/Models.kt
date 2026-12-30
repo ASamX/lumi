@@ -16,7 +16,7 @@ enum class Regularity { REGULAR, IRREGULAR, UNSURE }
 
 enum class LumiPersonality { GENTLE, PLAYFUL, BALANCED }
 
-enum class TalkPreference { ONLY_WHEN_OPENED, GENTLE_NUDGES }
+enum class CheckInSchedule { MORNING, AFTERNOON, EVENING, CUSTOM, NONE }
 
 enum class CyclePhase { MENSTRUAL, FOLLICULAR, OVULATION, LUTEAL, UNKNOWN }
 
@@ -45,8 +45,8 @@ data class CycleEntry(
 )
 
 data class CycleSettings(
-    val averageCycleLength: Int = 28,
-    val periodLength: Int = 5,
+    val averageCycleLength: Int? = null,
+    val periodLength: Int? = null,
     val regularity: Regularity = Regularity.UNSURE,
     val lastPeriodStart: LocalDate? = null
 )
@@ -57,9 +57,11 @@ data class CycleEstimate(
     val phase: CyclePhase,
     val pmsWindowStart: LocalDate?,
     val confidence: EstimateConfidence,
-    val cycleLengthUsed: Int,
+    val cycleLengthUsed: Int?,
     val lastPeriodStart: LocalDate?,
-    val isLate: Boolean = false
+    val isLate: Boolean = false,
+    val cyclesUsed: Int = 0,
+    val onRecordedPeriodDay: Boolean = false
 ) {
     val hasData: Boolean get() = nextPeriodStart != null
 }
@@ -102,7 +104,7 @@ data class UserPreferences(
     val dietary: Set<String> = emptySet(),
     val allergies: String = "",
     val personality: LumiPersonality = LumiPersonality.GENTLE,
-    val talkPreference: TalkPreference = TalkPreference.ONLY_WHEN_OPENED,
+    val checkInSchedule: CheckInSchedule = CheckInSchedule.NONE,
     val onboardingComplete: Boolean = false
 )
 

@@ -8,10 +8,10 @@ import com.lumi.data.local.prefs.PreferencesDataSource.Companion.FAVOURITES
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.LANGUAGE
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.ONBOARDING_COMPLETE
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.PERSONALITY
-import com.lumi.data.local.prefs.PreferencesDataSource.Companion.TALK_PREFERENCE
+import com.lumi.data.local.prefs.PreferencesDataSource.Companion.CHECK_IN_SCHEDULE
 import com.lumi.domain.model.Language
 import com.lumi.domain.model.LumiPersonality
-import com.lumi.domain.model.TalkPreference
+import com.lumi.domain.model.CheckInSchedule
 import com.lumi.domain.model.UserPreferences
 import com.lumi.domain.repository.PreferencesRepository
 import kotlinx.coroutines.flow.Flow
@@ -33,9 +33,9 @@ class PreferencesRepositoryImpl @Inject constructor(
             allergies = prefs[ALLERGIES] ?: "",
             personality = runCatching { LumiPersonality.valueOf(prefs[PERSONALITY] ?: "GENTLE") }
                 .getOrDefault(LumiPersonality.GENTLE),
-            talkPreference = runCatching {
-                TalkPreference.valueOf(prefs[TALK_PREFERENCE] ?: "ONLY_WHEN_OPENED")
-            }.getOrDefault(TalkPreference.ONLY_WHEN_OPENED),
+            checkInSchedule = runCatching {
+                CheckInSchedule.valueOf(prefs[CHECK_IN_SCHEDULE] ?: "NONE")
+            }.getOrDefault(CheckInSchedule.NONE),
             onboardingComplete = prefs[ONBOARDING_COMPLETE] ?: false
         )
     }
@@ -64,8 +64,8 @@ class PreferencesRepositoryImpl @Inject constructor(
         dataSource.edit { it[PERSONALITY] = personality.name }
     }
 
-    override suspend fun setTalkPreference(preference: TalkPreference) {
-        dataSource.edit { it[TALK_PREFERENCE] = preference.name }
+    override suspend fun setCheckInSchedule(schedule: CheckInSchedule) {
+        dataSource.edit { it[CHECK_IN_SCHEDULE] = schedule.name }
     }
 
     override suspend fun completeOnboarding() {

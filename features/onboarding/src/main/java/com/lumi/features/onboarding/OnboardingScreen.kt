@@ -77,11 +77,7 @@ fun OnboardingScreen(
         Spacer(Modifier.height(16.dp))
 
         when (state.step) {
-            0 -> WelcomeStep(
-                language = state.language,
-                onLanguage = viewModel::setLanguage,
-                onNext = viewModel::next
-            )
+            0 -> WelcomeStep(onNext = viewModel::next)
             1 -> CycleStep(
                 state = state,
                 locale = locale,
@@ -90,6 +86,7 @@ fun OnboardingScreen(
                 onPeriodLength = viewModel::setPeriodLength,
                 onRegularity = viewModel::setRegularity,
                 onNext = viewModel::next,
+                onSkip = viewModel::skipCycleDetails,
                 onBack = viewModel::back
             )
             2 -> PreferencesStep(
@@ -98,13 +95,14 @@ fun OnboardingScreen(
                 onDislike = viewModel::toggleDislike,
                 onDietary = viewModel::toggleDietary,
                 onAllergies = viewModel::setAllergies,
+                onLanguage = viewModel::setLanguage,
                 onNext = viewModel::next,
                 onBack = viewModel::back
             )
             else -> PersonalityStep(
                 state = state,
                 onPersonality = viewModel::setPersonality,
-                onTalk = viewModel::setTalkPreference,
+                onSchedule = viewModel::setSchedule,
                 onFinish = {
                     viewModel.finish()
                     onFinished()
@@ -116,11 +114,7 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun WelcomeStep(
-    language: Language,
-    onLanguage: (Language) -> Unit,
-    onNext: () -> Unit
-) {
+private fun WelcomeStep(onNext: () -> Unit) {
     val strings = LocalLumiStrings.current
     Text(
         text = strings.welcomeTitle,
@@ -134,19 +128,6 @@ private fun WelcomeStep(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
     )
-    Spacer(Modifier.height(24.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SelectChip(
-            text = "English",
-            selected = language == Language.ENGLISH,
-            onClick = { onLanguage(Language.ENGLISH) }
-        )
-        SelectChip(
-            text = "العربية",
-            selected = language == Language.ARABIC,
-            onClick = { onLanguage(Language.ARABIC) }
-        )
-    }
     Spacer(Modifier.height(28.dp))
     LumiPrimaryButton(
         text = strings.welcomeStart,
@@ -172,6 +153,7 @@ private fun CycleStep(
     onPeriodLength: (Int) -> Unit,
     onRegularity: (Regularity) -> Unit,
     onNext: () -> Unit,
+    onSkip: () -> Unit,
     onBack: () -> Unit
 ) {
     val strings = LocalLumiStrings.current
@@ -195,26 +177,32 @@ private fun CycleStep(
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "${strings.averageCycleLabel}: ${state.cycleLength} ${strings.days}",
+                text = "${strings.averageCycleLabel}: " + (
+                    state.cycleLength?.let { "$it ${strings.days}" } ?: strings.cycleLengthUnknown
+                    ),
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(Modifier.height(8.dp))
             StepperRow(
                 value = state.cycleLength,
-                onMinus = { onCycleLength(state.cycleLength - 1) },
-                onPlus = { onCycleLength(state.cycleLength + 1) }
+                onMinus = { onCycleLength((state.cycleLength ?: 29) - 1) },
+                onPlus = { onCycleLength((state.cycleLength ?: 27) + 1) },
+                onClear = { onCycleLength(null) }
             )
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "${strings.periodLengthLabel}: ${state.periodLength} ${strings.days}",
+                text = "${strings.periodLengthLabel}: " + (
+                    state.periodLength?.let { "$it ${strings.days}" } ?: strings.periodLengthUnknown
+                    ),
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(Modifier.height(8.dp))
             StepperRow(
                 value = state.periodLength,
-                onMinus = { onPeriodLength(state.periodLength - 1) },
-                onPlus = { onPeriodLength(state.periodLength + 1) }
+                onMinus = { onPeriodLength((state.periodLength ?: 6) - 1) },
+                onPlus = { onPeriodLength((state.periodLength ?: 4) + 1) },
+                onClear = { onPeriodLength(null) }
             )
             Spacer(Modifier.height(18.dp))
 
@@ -231,13 +219,17 @@ private fun CycleStep(
     Spacer(Modifier.height(24.dp))
     LumiPrimaryButton(strings.continueLabel, onNext, Modifier.fillMaxWidth())
     Spacer(Modifier.height(8.dp))
-    LumiTextButton(strings.skipLabel, onNext, Modifier.fillMaxWidth())
+    LumiTextButton(strings.skipLabel, onSkip, Modifier.fillMaxWidth())
     LumiTextButton(strings.backLabel, onBack, Modifier.fillMaxWidth())
 
     if (showPicker) {
         val pickerState = rememberDatePickerState(
             initialSelectedDateMillis = (state.lastPeriodStart ?: LocalDate.now())
-                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis <= System.currentTimeMillis()
+            }
         )
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
@@ -259,15 +251,19 @@ private fun CycleStep(
 }
 
 @Composable
-private fun StepperRow(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun StepperRow(value: Int?, onMinus: () -> Unit, onPlus: () -> Unit, onClear: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         LumiSecondaryButton(text = "−", onClick = onMinus)
-        Text(text = value.toString(), style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = value?.toString() ?: LocalLumiStrings.current.cycleLengthUnknown,
+            style = MaterialTheme.typography.titleLarge
+        )
         LumiSecondaryButton(text = "+", onClick = onPlus)
+        if (value != null) LumiTextButton(text = "×", onClick = onClear)
     }
 }
 
@@ -279,6 +275,7 @@ private fun PreferencesStep(
     onDislike: (String) -> Unit,
     onDietary: (String) -> Unit,
     onAllergies: (String) -> Unit,
+    onLanguage: (Language) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -342,6 +339,14 @@ private fun PreferencesStep(
         shape = MaterialTheme.shapes.medium
     )
 
+    Spacer(Modifier.height(20.dp))
+    Text(text = strings.languageName, style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SelectChip(text = "English", selected = state.language == Language.ENGLISH, onClick = { onLanguage(Language.ENGLISH) })
+        SelectChip(text = "العربية", selected = state.language == Language.ARABIC, onClick = { onLanguage(Language.ARABIC) })
+    }
+
     Spacer(Modifier.height(24.dp))
     LumiPrimaryButton(strings.continueLabel, onNext, Modifier.fillMaxWidth())
     LumiTextButton(strings.backLabel, onBack, Modifier.fillMaxWidth())
@@ -351,7 +356,7 @@ private fun PreferencesStep(
 private fun PersonalityStep(
     state: OnboardingState,
     onPersonality: (com.lumi.domain.model.LumiPersonality) -> Unit,
-    onTalk: (com.lumi.domain.model.TalkPreference) -> Unit,
+    onSchedule: (com.lumi.domain.model.CheckInSchedule) -> Unit,
     onFinish: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -383,17 +388,17 @@ private fun PersonalityStep(
     Spacer(Modifier.height(24.dp))
     Text(text = strings.talkTitle, style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(8.dp))
-    SelectChip(
-        text = strings.talkOpened,
-        selected = state.talkPreference == com.lumi.domain.model.TalkPreference.ONLY_WHEN_OPENED,
-        onClick = { onTalk(com.lumi.domain.model.TalkPreference.ONLY_WHEN_OPENED) }
-    )
-    Spacer(Modifier.height(8.dp))
-    SelectChip(
-        text = strings.talkNudges,
-        selected = state.talkPreference == com.lumi.domain.model.TalkPreference.GENTLE_NUDGES,
-        onClick = { onTalk(com.lumi.domain.model.TalkPreference.GENTLE_NUDGES) }
-    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            com.lumi.domain.model.CheckInSchedule.MORNING to strings.scheduleMorning,
+            com.lumi.domain.model.CheckInSchedule.AFTERNOON to strings.scheduleAfternoon,
+            com.lumi.domain.model.CheckInSchedule.EVENING to strings.scheduleEvening,
+            com.lumi.domain.model.CheckInSchedule.CUSTOM to strings.scheduleCustom,
+            com.lumi.domain.model.CheckInSchedule.NONE to strings.scheduleNone
+        ).forEach { (value, label) ->
+            SelectChip(text = label, selected = state.schedule == value, onClick = { onSchedule(value) })
+        }
+    }
 
     Spacer(Modifier.height(28.dp))
     LumiPrimaryButton(strings.finishSetup, onFinish, Modifier.fillMaxWidth())

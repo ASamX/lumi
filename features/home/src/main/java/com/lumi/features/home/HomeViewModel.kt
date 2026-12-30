@@ -7,6 +7,7 @@ import com.lumi.domain.model.Language
 import com.lumi.domain.model.LumiMessage
 import com.lumi.domain.model.LumiState
 import com.lumi.domain.model.Mood
+import com.lumi.domain.model.CheckInSchedule
 import com.lumi.domain.model.NourishItem
 import com.lumi.domain.model.UserPreferences
 import com.lumi.domain.repository.CheckInRepository
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,12 +33,13 @@ import javax.inject.Inject
 data class HomeUiState(
     val loading: Boolean = true,
     val language: Language = Language.ENGLISH,
-    val estimate: CycleEstimate = CycleEstimate(null, null, com.lumi.domain.model.CyclePhase.UNKNOWN, null, com.lumi.domain.model.EstimateConfidence.NONE, 28, null),
+    val estimate: CycleEstimate = CycleEstimate(null, null, com.lumi.domain.model.CyclePhase.UNKNOWN, null, com.lumi.domain.model.EstimateConfidence.NONE, null, null),
     val suggestion: NourishItem? = null,
     val todayMood: Mood? = null,
     val personality: com.lumi.domain.model.LumiPersonality = com.lumi.domain.model.LumiPersonality.GENTLE,
     val lumiState: LumiState = LumiState.IDLE,
-    val partOfDay: Int = 0
+    val partOfDay: Int = 0,
+    val today: LocalDate = LocalDate.now()
 )
 
 @HiltViewModel
@@ -72,7 +75,8 @@ class HomeViewModel @Inject constructor(
             todayMood = checkIn?.mood,
             personality = preferences.personality,
             lumiState = extra.lumiState,
-            partOfDay = partOfDay()
+            partOfDay = partOfDay(),
+            today = LocalDate.now()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -88,6 +92,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             checkInRepository.save(mood, null)
             _extra.update { it.copy(checkInSaved = true, lumiState = LumiState.COMFORTING) }
+            delay(RESPONDING_MS)
+            _extra.update { it.copy(lumiState = LumiState.IDLE) }
         }
     }
 
@@ -98,10 +104,30 @@ class HomeViewModel @Inject constructor(
     fun talk(input: String) {
         val reply = talkToLumi(input, preferencesSnapshot.personality, preferencesSnapshot.language)
         _extra.update { it.copy(messages = it.messages + reply, lumiState = reply.state) }
+        viewModelScope.launch {
+            delay(RESPONDING_MS)
+            _extra.update { it.copy(lumiState = LumiState.IDLE) }
+        }
+    }
+
+    fun greet() {
+        viewModelScope.launch {
+            _extra.update { it.copy(lumiState = LumiState.GREETING) }
+            delay(RESPONDING_MS)
+            _extra.update { it.copy(lumiState = LumiState.IDLE) }
+        }
+    }
+
+    fun refreshToday() {
+        _extra.update { it.copy(lumiState = it.lumiState) }
     }
 
     fun setLumiState(state: LumiState) {
         _extra.update { it.copy(lumiState = state) }
+    }
+
+    private companion object {
+        const val RESPONDING_MS = 2_200L
     }
 
     private fun partOfDay(): Int = when (LocalTime.now().hour) {

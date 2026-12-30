@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,6 +22,7 @@ class PreferencesDataSource @Inject constructor(
 ) {
 
     val data: Flow<Preferences> = context.lumiDataStore.data
+        .catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
 
     suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.lumiDataStore.edit { block(it) }
@@ -33,7 +35,7 @@ class PreferencesDataSource @Inject constructor(
         val DIETARY = stringSetPreferencesKey("dietary")
         val ALLERGIES = stringPreferencesKey("allergies")
         val PERSONALITY = stringPreferencesKey("personality")
-        val TALK_PREFERENCE = stringPreferencesKey("talk_preference")
+        val CHECK_IN_SCHEDULE = stringPreferencesKey("check_in_schedule")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         val CYCLE_LENGTH = stringPreferencesKey("cycle_length")
         val PERIOD_LENGTH = stringPreferencesKey("period_length")

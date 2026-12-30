@@ -21,20 +21,16 @@ class NourishRepositoryImpl @Inject constructor(
     override fun library(): List<NourishItem> = cached
 
     override fun suggestion(preferences: UserPreferences, date: LocalDate): NourishItem? {
-        val allergyTokens = preferences.allergies
-            .split(',', '،', ' ')
-            .map { it.trim().lowercase() }
-            .filter { it.length > 2 }
-
-        val dietary = preferences.dietary.map { it.lowercase() }
+        val allergies = allergenKeys(preferences.allergies)
+        val dietary = preferences.dietary.map { it.lowercase() }.toSet()
 
         val allowed = cached.filter { item ->
             if (item.id in preferences.dislikedIds) return@filter false
-            val haystack = (listOf(item.nameEn, item.nameAr) + item.tags).joinToString(" ").lowercase()
-            if (allergyTokens.any { haystack.contains(it) }) return@filter false
-            if (dietary.contains("vegan") && item.tags.any { it in VEGAN_EXCLUDED }) return@filter false
-            if (dietary.contains("dairy-free") && "dairy" in item.tags) return@filter false
-            if (dietary.contains("gluten-free") && "gluten" in item.tags) return@filter false
+            if (allergies.any { it in item.allergenKeys }) return@filter false
+            if (dietary.contains("vegan") && item.allergenKeys.any { it in ANIMAL_PRODUCTS }) return@filter false
+            if (dietary.contains("vegetarian") && item.allergenKeys.any { it in MEAT_AND_FISH }) return@filter false
+            if (dietary.contains("dairy-free") && "dairy" in item.allergenKeys) return@filter false
+            if (dietary.contains("gluten-free") && "gluten" in item.allergenKeys) return@filter false
             true
         }
 
@@ -46,10 +42,26 @@ class NourishRepositoryImpl @Inject constructor(
         return pool[index]
     }
 
+    /**
+     * Free text from her, in either language, mapped onto the ingredient keys the library uses.
+     * Anything we do not recognise is kept as a plain token and still checked against the tags.
+     */
+    private fun allergenKeys(text: String): Set<String> {
+        val tokens = text.lowercase()
+            .split(',', '،', ' ', '؛', ';', '/', '\\')
+            .map { it.trim() }
+            .filter { it.length > 2 }
+        val keys = mutableSetOf<String>()
+        tokens.forEach { token ->
+            val mapped = SYNONYMS.entries.firstOrNull { token.contains(it.key) }?.value
+            keys.add(mapped ?: token)
+        }
+        return keys
+    }
+
     private fun load(): List<NourishItem> = runCatching {
         val json = context.assets.open("nourish/library.json").bufferedReader().use { it.readText() }
-        val root = JSONObject(json)
-        val array = root.getJSONArray("items")
+        val array = JSONObject(json).getJSONArray("items")
         (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
             val tags = item.getJSONArray("tags")
@@ -67,7 +79,23 @@ class NourishRepositoryImpl @Inject constructor(
         }
     }.getOrDefault(emptyList())
 
+    private val NourishItem.allergenKeys: Set<String>
+        get() = (tags + nameEn.lowercase() + nameAr).toSet()
+
     private companion object {
-        val VEGAN_EXCLUDED = setOf("dairy", "honey", "egg")
+        val ANIMAL_PRODUCTS = setOf("dairy", "honey", "egg", "meat", "fish")
+        val MEAT_AND_FISH = setOf("meat", "fish")
+
+        val SYNONYMS = mapOf(
+            "peanut" to "peanut", "فول سوداني" to "peanut",
+            "nut" to "nut", "مكسرات" to "nut", "لوز" to "nut", "بندق" to "nut",
+            "milk" to "dairy", "dairy" to "dairy", "لبن" to "dairy", "حليب" to "dairy", "جبن" to "dairy", "زبادي" to "dairy",
+            "egg" to "egg", "بيض" to "egg",
+            "gluten" to "gluten", "wheat" to "gluten", "قمح" to "gluten", "جلوتين" to "gluten", "شوفان" to "gluten",
+            "honey" to "honey", "عسل" to "honey",
+            "fish" to "fish", "سمك" to "fish", "جمبري" to "fish", "shellfish" to "fish", "seafood" to "fish",
+            "meat" to "meat", "لحمة" to "meat", "فراخ" to "meat", "chicken" to "meat",
+            "soy" to "soy", "صويا" to "soy"
+        )
     }
 }
