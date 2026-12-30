@@ -37,7 +37,7 @@ private enum class Tab(val route: String, val icon: ImageVector) {
 }
 
 @Composable
-fun MainScaffold() {
+fun MainScaffold(startRoute: String? = null) {
     val navController = rememberNavController()
     val strings = LocalLumiStrings.current
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -73,7 +73,8 @@ fun MainScaffold() {
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Tab.HOME.route,
+            startDestination = startRoute?.takeIf { route -> Tab.entries.any { it.route == route } }
+                ?: Tab.HOME.route,
             modifier = Modifier.padding(padding)
         ) {
             composable(Tab.HOME.route) { HomeScreen() }

@@ -55,6 +55,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val strings = LocalLumiStrings.current
     val locale = if (state.language == Language.ARABIC) Locale("ar") else Locale.ENGLISH
 
+    val forcedRobotState = com.lumi.core.common.screenshot.ScreenshotOverrides.robotState
     var showTalk by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
 
@@ -82,7 +83,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                LumiRobot(state = state.lumiState, size = 170.dp)
+                LumiRobot(state = forcedRobotState ?: state.lumiState, size = 170.dp)
                 Spacer(Modifier.height(12.dp))
                 LumiPrimaryButton(
                     text = strings.talkToLumi,

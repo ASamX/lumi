@@ -45,7 +45,13 @@ class OnboardingViewModel @Inject constructor(
     nourishRepository: NourishRepository
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(OnboardingState(library = nourishRepository.library()))
+    private val _state = MutableStateFlow(
+        OnboardingState(
+            library = nourishRepository.library(),
+            step = com.lumi.core.common.screenshot.ScreenshotOverrides.onboardingStep ?: 0,
+            language = com.lumi.core.common.screenshot.ScreenshotOverrides.language ?: Language.ENGLISH
+        )
+    )
     val state = _state.asStateFlow()
 
     private var loaded = false

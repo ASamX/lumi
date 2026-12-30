@@ -23,6 +23,13 @@ class AppViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<AppState> = preferencesRepository.observe()
-        .map { AppState(loading = false, language = it.language, onboardingComplete = it.onboardingComplete) }
+        .map { prefs ->
+            val override = com.lumi.core.common.screenshot.ScreenshotOverrides
+            AppState(
+                loading = false,
+                language = override.language ?: prefs.language,
+                onboardingComplete = override.onboardingComplete ?: prefs.onboardingComplete
+            )
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppState())
 }

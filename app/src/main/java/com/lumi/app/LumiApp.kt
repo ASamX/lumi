@@ -35,7 +35,7 @@ fun LumiApp(viewModel: AppViewModel = hiltViewModel()) {
             } else if (!state.onboardingComplete) {
                 OnboardingScreen(onFinished = {})
             } else {
-                MainScaffold()
+                MainScaffold(startRoute = com.lumi.core.common.screenshot.ScreenshotOverrides.startTab)
             }
         }
     }
