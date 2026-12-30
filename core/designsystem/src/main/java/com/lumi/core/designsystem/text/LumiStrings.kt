@@ -211,7 +211,7 @@ object EnglishStrings : LumiStrings {
     override val lumiComing = "Lumi's conversations and personality grow here."
 
     override fun expectedIn(days: Int): String =
-        if (days == 0L) expectedToday() else "Period expected in $days days"
+        if (days == 0) expectedToday() else "Period expected in $days days"
 
     override fun expectedToday(): String = "Period expected today"
 
@@ -320,7 +320,7 @@ object ArabicStrings : LumiStrings {
     override val lumiComing = "كلام لومي وشخصيتها هيكبروا هنا."
 
     override fun expectedIn(days: Int): String =
-        if (days == 0L) expectedToday() else "الدورة متوقعة بعد $days يوم"
+        if (days == 0) expectedToday() else "الدورة متوقعة بعد $days يوم"
 
     override fun expectedToday(): String = "الدورة متوقعة النهاردة"
 
