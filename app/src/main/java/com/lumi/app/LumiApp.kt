@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lumi.app.navigation.MainScaffold
 import com.lumi.core.designsystem.theme.LumiTheme
 import com.lumi.features.onboarding.OnboardingScreen
 
