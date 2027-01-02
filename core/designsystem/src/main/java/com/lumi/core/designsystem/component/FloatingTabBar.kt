@@ -60,14 +60,14 @@ data class FloatingTab(
 private val MinPill = 62.dp      // the bar's own height at a normal font scale
 private val MaxPill = 68.dp      // it is allowed to grow with large text, and no further
 private val SideMargin = 16.dp
-private val InnerPad = 34.dp     // keeps every tab clear of the bar's rounded ends
+private val InnerPad = 24.dp     // keeps every tab clear of the bar's rounded ends
 private val OutlineWidth = 1.5.dp
 private val BottomGap = 10.dp    // clearance above the system gesture or navigation area
 private val IconSize = 24.dp
 private val IconLabelGap = 5.dp
 private val LabelLine = 16.sp
 private val TopPad = 8.dp
-private val NotchRise = 10.dp    // the only lift the top edge takes over the active tab
+private val NotchRise = 6.dp     // the only lift the top edge takes over the active tab
 
 /**
  * The floating bar.
@@ -122,11 +122,12 @@ fun LumiFloatingBar(
             val radius = pill.toPx() / 2f
             val purple = colours.primary
             // The notch is held inside the flat part of the top edge, so an end tab never has its
-            // bend cut by the endcap.
+            // bend cut by the endcap. Its width is budgeted from the end tab's position, the tightest
+            // one, so it is the same width under every tab instead of narrowing at the ends.
+            val firstCentre = innerLeft + itemWidth / 2f
             val half = minOf(
-                itemWidth * 0.45f,
-                centreX - radius - 6.dp.toPx(),
-                size.width - radius - centreX - 6.dp.toPx()
+                itemWidth * 0.46f,
+                firstCentre - radius - 4.dp.toPx()
             )
             val left = centreX - half
             val right = centreX + half
@@ -138,13 +139,13 @@ fun LumiFloatingBar(
                 moveTo(radius, top)
                 lineTo(left, top)
                 cubicTo(
-                    left + half * 0.52f, top,
-                    centreX - half * 0.34f, crownY,
+                    left + half * 0.58f, top,
+                    centreX - half * 0.42f, crownY,
                     centreX, crownY
                 )
                 cubicTo(
-                    centreX + half * 0.34f, crownY,
-                    right - half * 0.52f, top,
+                    centreX + half * 0.42f, crownY,
+                    right - half * 0.58f, top,
                     right, top
                 )
                 lineTo(size.width - radius, top)
