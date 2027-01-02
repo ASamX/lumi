@@ -129,6 +129,14 @@ class OverlayService : Service() {
         }
     }
 
+    /** Lifts the window by the line's height so the robot stays where it was when the line appears. */
+    private fun liftWindowFor(height: Int) {
+        if (height <= 0 || height == speechLift) return
+        params.y += (speechLift - height)
+        speechLift = height
+        view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
+    }
+
     private fun hideBubble() {
         if (!attached) {
             speech.value = null
