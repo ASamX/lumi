@@ -22,13 +22,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.lumi.core.common.screenshot.ScreenshotOverrides.read(intent)
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        // Her language is on disk. Read it here, once, before the first frame is composed: a screen
-        // that seeds from a guess draws in the wrong language for a frame and then swaps under her,
-        // which is what made the Care screen flash Arabic before English on an English phone.
-        com.lumi.core.common.AppLanguage.current = kotlinx.coroutines.runBlocking {
-            preferencesRepository.observe().first().language
+        // Her language is on disk, and it has to be known before the first frame that draws text: a
+        // screen that seeds from a guess draws in the wrong language and then swaps under her, which
+        // is what made the Care screen flash Arabic before English on an English phone.
+        //
+        // It used to be read with a blocking call on the main thread, which bought the fix with
+        // startup time. Now the system splash is simply held until the value has been read off the
+        // main thread, so the first composed frame already has it and nothing waits on the disk.
+        var languageKnown by androidx.compose.runtime.mutableStateOf(false)
+        splash.setKeepOnScreenCondition { !languageKnown }
+        lifecycleScope.launch {
+            com.lumi.core.common.AppLanguage.current = preferencesRepository.observe().first().language
+            languageKnown = true
         }
         setContent { LumiApp() }
         // Two seconds after the first frame the launch has settled. If the app dies before this
