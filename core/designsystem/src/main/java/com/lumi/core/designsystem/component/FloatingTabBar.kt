@@ -67,6 +67,7 @@ private val IconSize = 24.dp
 private val IconLabelGap = 5.dp
 private val LabelLine = 16.sp
 private val TopPad = 8.dp
+private val NotchRise = 8.dp     // the only lift the top edge takes over the active tab
 
 /**
  * The floating bar.
@@ -74,10 +75,9 @@ private val TopPad = 8.dp
  * It sits off the screen edge rather than welded to it, clear of the system gesture area, with
  * rounded ends. The tab she is on is marked by the bar's own top edge bending over it: the outline
  * leaves the straight edge on a tangent, rises in a smooth bend and comes back down, and the page
- * shows through the bend rather than a filled shape sitting above the line. A short mark inside the
- * pill sits under the active label.
+ * shows through the bend rather than a filled shape sitting above the line.
  *
- * The notch, and only the notch, animates: the active icon, word and mark change on the tap itself,
+ * The notch, and only the notch, animates: the active icon and word change on the tap itself,
  * so there is never a moment where two tabs both look chosen.
  */
 @Composable
@@ -85,8 +85,7 @@ fun LumiFloatingBar(
     tabs: List<FloatingTab>,
     currentRoute: String?,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    rise: Dp = 10.dp
+    modifier: Modifier = Modifier
 ) {
     if (tabs.isEmpty()) return
     val colours = MaterialTheme.colorScheme
@@ -108,10 +107,10 @@ fun LumiFloatingBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = SideMargin, end = SideMargin, bottom = systemBottom + BottomGap)
-            .height(rise + pill)
+            .height(NotchRise + pill)
     ) {
-        val pillTop = rise
-        val pillBottom = rise + pill
+        val pillTop = NotchRise
+        val pillBottom = NotchRise + pill
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             val innerLeft = InnerPad.toPx()
@@ -131,7 +130,7 @@ fun LumiFloatingBar(
             )
             val left = centreX - half
             val right = centreX + half
-            val crownY = top - rise.toPx()
+            val crownY = top - NotchRise.toPx()
 
             // One outline: the pill's edge, leaving into the bend on a tangent at both shoulders and
             // arriving at the crown on a tangent too, so there is no pinch at the base and no plateau.
@@ -176,7 +175,7 @@ fun LumiFloatingBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = InnerPad, end = InnerPad, top = rise)
+                .padding(start = InnerPad, end = InnerPad, top = NotchRise)
                 .height(pill),
             verticalAlignment = Alignment.Top
         ) {
@@ -227,14 +226,14 @@ fun LumiFloatingBar(
 
 /** The bar over a blank page, for a render that shows the shape on its own. */
 @Composable
-fun FloatingBarPreview(tabs: List<FloatingTab>, activeRoute: String, rise: Dp = 10.dp) {
+fun FloatingBarPreview(tabs: List<FloatingTab>, activeRoute: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            LumiFloatingBar(tabs = tabs, currentRoute = activeRoute, onSelect = {}, rise = rise)
+            LumiFloatingBar(tabs = tabs, currentRoute = activeRoute, onSelect = {})
         }
     }
 }

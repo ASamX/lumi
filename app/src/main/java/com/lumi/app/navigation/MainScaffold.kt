@@ -321,7 +321,6 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
 @Composable
 fun LumiNavigationBar(
     currentRoute: String?,
-    rise: androidx.compose.ui.unit.Dp = 10.dp,
     onSelect: (String) -> Unit
 ) {
     val strings = LocalLumiStrings.current
@@ -346,7 +345,6 @@ fun LumiNavigationBar(
         tabs = tabs,
         currentRoute = currentRoute,
         onSelect = onSelect,
-        modifier = androidx.compose.ui.Modifier.testTag(TAB_BAR_TAG),
-        rise = rise
+        modifier = androidx.compose.ui.Modifier.testTag(TAB_BAR_TAG)
     )
 }

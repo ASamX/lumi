@@ -631,12 +631,6 @@ class ScreenshotTest {
                 "129-notch-last-ar-dark" to screen(Language.ARABIC, dark = true) {
                     TabShellShot("lumi") { HomePreview(home(Language.ARABIC)) }
                 },
-                "130-notch-8dp-en-light" to screen {
-                    TabShellShot("home", rise = 8.dp) { HomePreview(home()) }
-                },
-                "131-notch-8dp-ar-light" to screen(Language.ARABIC) {
-                    TabShellShot("home", rise = 8.dp) { HomePreview(home(Language.ARABIC)) }
-                },
                 "132-bar-320dp-en" to screen {
                     androidx.compose.foundation.layout.Box(Modifier.width(320.dp)) {
                         TabShellShot("lumi") { HomePreview(home()) }
@@ -1467,11 +1461,10 @@ private fun RobotOutfitShot(outfit: com.lumi.core.designsystem.component.RobotOu
 @Composable
 private fun TabShellShot(
     route: String,
-    rise: androidx.compose.ui.unit.Dp = 10.dp,
     content: @Composable () -> Unit
 ) {
     androidx.compose.material3.Scaffold(
-        bottomBar = { LumiNavigationBar(currentRoute = route, onSelect = {}, rise = rise) }
+        bottomBar = { LumiNavigationBar(currentRoute = route, onSelect = {}) }
     ) { padding ->
         // The same clearance the running app keeps above the bar's hill, so a render shows the real
         // distance between the last row and the bar rather than the bar sitting on the content.
