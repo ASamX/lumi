@@ -172,14 +172,13 @@ fun LumiFloatingBar(
                 val glowCentre = Offset(size.width * 0.14f, size.height * 0.88f)
                 val glowRadius = minOf(size.width, size.height) * 0.65f
                 drawCircle(
+                    // Colour stops as pairs: this Compose version's radialGradient takes either
+                    // colours or stops, not both, and the falloff needs the stops.
                     brush = Brush.radialGradient(
-                        colors = listOf(
-                            NightViolet.copy(alpha = NightGlowAlpha),
-                            NightViolet.copy(alpha = NightGlowAlpha * 0.55f),
-                            NightViolet.copy(alpha = NightGlowAlpha * 0.18f),
-                            Color.Transparent
-                        ),
-                        stops = listOf(0f, 0.35f, 0.68f, 1f),
+                        0f to NightViolet.copy(alpha = NightGlowAlpha),
+                        0.35f to NightViolet.copy(alpha = NightGlowAlpha * 0.55f),
+                        0.68f to NightViolet.copy(alpha = NightGlowAlpha * 0.18f),
+                        1f to Color.Transparent,
                         center = glowCentre,
                         radius = glowRadius
                     ),
