@@ -31,7 +31,9 @@ class MainActivity : ComponentActivity() {
         // It used to be read with a blocking call on the main thread, which bought the fix with
         // startup time. Now the system splash is simply held until the value has been read off the
         // main thread, so the first composed frame already has it and nothing waits on the disk.
-        var languageKnown by androidx.compose.runtime.mutableStateOf(false)
+        // A plain flag: the splash screen polls this condition every frame, so it needs no
+        // snapshot state to be seen.
+        var languageKnown = false
         splash.setKeepOnScreenCondition { !languageKnown }
         lifecycleScope.launch {
             com.lumi.core.common.AppLanguage.current = preferencesRepository.observe().first().language
