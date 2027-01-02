@@ -18,6 +18,10 @@ class AuthErrorMappingTest {
     fun aStaleSignInIsReadAsOne() {
         assertEquals(AuthError.REAUTH_REQUIRED, authErrorFor("ERROR_REQUIRES_RECENT_LOGIN"))
         assertEquals(AuthError.REAUTH_REQUIRED, authErrorFor("requires-recent-login"))
+        // What the server itself answers when the sign-in is five minutes old. Proved against the
+        // live project: a delete with a 315 second old token comes back as this code, and the
+        // account is still there afterwards.
+        assertEquals(AuthError.REAUTH_REQUIRED, authErrorFor("CREDENTIAL_TOO_OLD_LOGIN_AGAIN"))
     }
 
     @Test

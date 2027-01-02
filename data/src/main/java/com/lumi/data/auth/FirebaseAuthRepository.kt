@@ -181,7 +181,12 @@ fun authErrorFor(code: String?): AuthError {
     val normalised = code.orEmpty().lowercase().replace('_', '-')
     return when {
         normalised.contains("too-many-requests") -> AuthError.TOO_MANY_ATTEMPTS
+        // The SDK says ERROR_REQUIRES_RECENT_LOGIN and the server behind it says
+        // CREDENTIAL_TOO_OLD_LOGIN_AGAIN for the same refusal. Both are the same instruction:
+        // confirm it is her, then finish the delete.
         normalised.contains("requires-recent-login") -> AuthError.REAUTH_REQUIRED
+        normalised.contains("credential-too-old") || normalised.contains("too-old-login") ->
+            AuthError.REAUTH_REQUIRED
         normalised.contains("email") -> AuthError.INVALID_EMAIL
         else -> AuthError.UNKNOWN
     }
