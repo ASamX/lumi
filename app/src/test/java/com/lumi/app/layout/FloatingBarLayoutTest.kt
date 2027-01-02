@@ -108,9 +108,9 @@ class FloatingBarLayoutTest {
     @Test
     fun theBarGrowsWithLargeTextAndStopsAtSixtyEight() {
         // The tag is on the whole bar: the notch's lift, the pill, and the gap above the gesture
-        // area. With the lift at 6dp and the gap at 10dp, the pill's 68dp cap puts the ceiling at
-        // 84dp; at a normal scale the bar is 78dp, so a large scale sits above that and stops at
-        // the cap.
+        // area. With no lift above the pill, plus the 6dp kept under it for its shadow and the
+        // 10dp gap, the pill's 68dp cap puts the ceiling at 84dp; at a normal scale the bar is
+        // 78dp, so a large scale sits above that and stops at the cap.
         showBar(320, fontScale = 1.3f)
         val large = barHeightDp()
         assertTrue("the bar is $large dp tall with large text, not grown but capped", large > 78.5f && large <= 84.5f)

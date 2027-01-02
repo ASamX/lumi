@@ -3,6 +3,7 @@ package com.lumi.core.designsystem.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -67,18 +69,23 @@ private val IconSize = 24.dp
 private val IconLabelGap = 5.dp
 private val LabelLine = 16.sp
 private val TopPad = 8.dp
-private val NotchRise = 6.dp     // the only lift the top edge takes over the active tab
+private val CapsuleHeight = 36.dp   // the active tab's capsule, behind its icon
+private val CapsuleWidth = 52.dp
+private val CapsuleTint = 0.18f
+private val ShadowRoom = 6.dp       // room under the pill for its shadow to show
 
 /**
  * The floating bar.
  *
  * It sits off the screen edge rather than welded to it, clear of the system gesture area, with
- * rounded ends. The tab she is on is marked by the bar's own top edge bending over it: the outline
- * leaves the straight edge on a tangent, rises in a smooth bend and comes back down, and the page
- * shows through the bend rather than a filled shape sitting above the line.
+ * rounded ends and a plain straight top edge.
  *
- * The notch, and only the notch, animates: the active icon and word change on the tap itself,
- * so there is never a moment where two tabs both look chosen.
+ * The tab she is on is marked by a capsule behind its icon, filled in a soft tint of the app's
+ * colour with the icon in the full colour inside it. The inactive tabs stay grey with no capsule,
+ * and there is no mark, dot or underline anywhere: the capsule is the only active cue.
+ *
+ * The capsule travels between tabs so a switch reads as movement rather than a jump, and it snaps
+ * instead when the system's animations are turned off.
  */
 @Composable
 fun LumiFloatingBar(
@@ -92,10 +99,15 @@ fun LumiFloatingBar(
     // In Arabic the tabs run right to left, so the notch is mirrored with them.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val activeIndex = tabs.indexOfFirst { it.route == currentRoute }.let { if (it < 0) 0 else it }
+    val motionAllowed = rememberMotionAllowed()
     val travel by animateFloatAsState(
         targetValue = activeIndex.toFloat(),
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-        label = "notch-travel"
+        animationSpec = if (motionAllowed) {
+            tween(durationMillis = 200, easing = FastOutSlowInEasing)
+        } else {
+            snap()
+        },
+        label = "capsule-travel"
     )
     // The bar grows with large text instead of clipping the labels, up to a limit.
     val density = LocalDensity.current
@@ -107,10 +119,10 @@ fun LumiFloatingBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = SideMargin, end = SideMargin, bottom = systemBottom + BottomGap)
-            .height(NotchRise + pill)
+            .height(ShadowRoom + pill)
     ) {
-        val pillTop = NotchRise
-        val pillBottom = NotchRise + pill
+        val pillTop = 0.dp
+        val pillBottom = pill
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             val innerLeft = InnerPad.toPx()
@@ -121,44 +133,7 @@ fun LumiFloatingBar(
             val bottom = pillBottom.toPx()
             val radius = pill.toPx() / 2f
             val purple = colours.primary
-            // The notch is held inside the flat part of the top edge, so an end tab never has its
-            // bend cut by the endcap. Its width is budgeted from the end tab's position, the tightest
-            // one, so it is the same width under every tab instead of narrowing at the ends.
-            val firstCentre = innerLeft + itemWidth / 2f
-            // The widest the bend can be: its shoulder may sit right where the flat top edge
-            // begins, with only the stroke's width kept clear of the endcap. The cell no longer
-            // caps it, so the arc is as wide as the pill's ends allow.
-            val half = minOf(
-                itemWidth * 0.62f,
-                firstCentre - radius - 2.dp.toPx()
-            )
-            val left = centreX - half
-            val right = centreX + half
-            val crownY = top - NotchRise.toPx()
 
-            // One outline: the pill's edge, leaving into the bend on a tangent at both shoulders and
-            // arriving at the crown on a tangent too, so there is no pinch at the base and no plateau.
-            val shape = Path().apply {
-                moveTo(radius, top)
-                lineTo(left, top)
-                cubicTo(
-                    left + half * 0.58f, top,
-                    centreX - half * 0.42f, crownY,
-                    centreX, crownY
-                )
-                cubicTo(
-                    centreX + half * 0.42f, crownY,
-                    right - half * 0.58f, top,
-                    right, top
-                )
-                lineTo(size.width - radius, top)
-                arcTo(Rect(size.width - 2 * radius, top, size.width, bottom), 270f, 180f, false)
-                lineTo(radius, bottom)
-                arcTo(Rect(0f, top, 2 * radius, bottom), 90f, 180f, false)
-                close()
-            }
-            // The pill is filled on its own, with a straight top edge: above that line is page, never
-            // a filled bump. The shadow is drawn from this path, so it does not follow the bend.
             val pillPath = Path().apply {
                 addRoundRect(
                     RoundRect(
@@ -172,14 +147,29 @@ fun LumiFloatingBar(
                     translate(top = dy) { drawPath(pillPath, color = Color.Black.copy(alpha = alpha)) }
                 }
             drawPath(pillPath, color = colours.surface)
-            drawPath(shape, color = purple, style = Stroke(width = OutlineWidth.toPx()))
 
+            // The capsule behind the active icon, in a soft tint of the app's colour. It is drawn
+            // on the pill, under the icons, and it is the only thing that moves.
+            val capsuleTop = (TopPad - (CapsuleHeight - IconSize) / 2).coerceAtLeast(2.dp).toPx()
+            val capsuleBottom = capsuleTop + CapsuleHeight.toPx()
+            val capsuleHalf = CapsuleWidth.toPx() / 2f
+            val capsule = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        Rect(centreX - capsuleHalf, capsuleTop, centreX + capsuleHalf, capsuleBottom),
+                        CornerRadius(CapsuleHeight.toPx() / 2f, CapsuleHeight.toPx() / 2f)
+                    )
+                )
+            }
+            drawPath(capsule, color = purple.copy(alpha = CapsuleTint))
+
+            drawPath(pillPath, color = purple, style = Stroke(width = OutlineWidth.toPx()))
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = InnerPad, end = InnerPad, top = NotchRise)
+                .padding(start = InnerPad, end = InnerPad, top = 0.dp)
                 .height(pill),
             verticalAlignment = Alignment.Top
         ) {
@@ -239,5 +229,23 @@ fun FloatingBarPreview(tabs: List<FloatingTab>, activeRoute: String) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             LumiFloatingBar(tabs = tabs, currentRoute = activeRoute, onSelect = {})
         }
+    }
+}
+
+/**
+ * Whether the phone's animations are on. When they are off, the capsule jumps to the tab she
+ * tapped instead of sliding, which is what a reduced-motion setting asks for.
+ */
+@Composable
+private fun rememberMotionAllowed(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(context) {
+        runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) > 0f
+        }.getOrDefault(true)
     }
 }
