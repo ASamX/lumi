@@ -2,11 +2,11 @@ package com.lumi.app.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.SmartToy
-import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -65,11 +65,11 @@ private const val LIBRARY_ARTICLE_ROUTE = "library/{id}"
 private const val PERIOD_ROUTE = "cycle/period/{entryId}"
 
 private enum class Tab(val route: String, val icon: ImageVector) {
-    HOME("home", Icons.Rounded.Home),
-    CYCLE("cycle", Icons.Filled.CalendarMonth),
-    NOURISH("nourish", Icons.Rounded.LocalCafe),
-    CARE("care", Icons.Rounded.Spa),
-    LUMI("lumi", Icons.Rounded.SmartToy)
+    HOME("home", Icons.Outlined.Home),
+    CYCLE("cycle", Icons.Outlined.CalendarMonth),
+    NOURISH("nourish", Icons.Outlined.LocalCafe),
+    CARE("care", Icons.Outlined.Spa),
+    LUMI("lumi", Icons.Outlined.SmartToy)
 }
 
 /** The tabs the app knows about, so a saved route can be checked before it is used. */

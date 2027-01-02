@@ -33,6 +33,11 @@ class FirebaseAuthRepository @Inject constructor(
     /** Bumped when we ask the server again, so the flow re-reads the account. */
     private val refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    private companion object {
+        /** Every subcollection under users/{uid} this app writes, emptied before the profile goes. */
+        val SERVER_COLLECTIONS = listOf("cycles", "checkIns")
+    }
+
     override val currentUser: Flow<AuthUser?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { instance ->
             trySend(instance.currentUser?.toDomain())
@@ -104,20 +109,29 @@ class FirebaseAuthRepository @Inject constructor(
         // be removed, which is the same instruction as a stale sign-in, not an unknown failure.
         val user = auth.currentUser ?: throw AuthException(AuthError.REAUTH_REQUIRED)
         val uid = user.uid
-        // The auth user goes first. Firebase refuses this when the sign-in is old, and that
-        // refusal happens before anything has been removed, which is the only way to keep the
-        // promise that a failure leaves her account whole.
+        // The server records go first, while the sign-in still exists. The rules only let the
+        // owner delete them, and deleting the identity signs the client out, so a cleanup that
+        // ran after the auth delete was refused with PERMISSION_DENIED every single time: the
+        // account disappeared and the phone was told the deletion had failed. Removing the
+        // records here is also what makes "deleted means deleted" true on the server.
+        //
+        // Nothing is touched until the sign-in is confirmed fresh, so a refusal at this point
+        // still leaves the account whole.
+        runAuth {
+            val userDoc = firestore.collection("users").document(uid)
+            // Firestore does not cascade: deleting the profile document leaves every subcollection
+            // behind, so each one is emptied first.
+            for (name in SERVER_COLLECTIONS) {
+                userDoc.collection(name).get().await().documents.forEach { it.reference.delete().await() }
+            }
+            userDoc.delete().await()
+        }
+        // The identity is removed last, once there is nothing left to orphan.
         runAuth { user.delete().await() }
-        // From here the identity is gone, so the rest is cleanup: the server records, then the
-        // phone. Both are attempted even if the first one fails, and a failure is reported.
-        var cleanupError: Throwable? = null
-        runCatching { firestore.collection("users").document(uid).delete().await() }
-            .onFailure { cleanupError = it }
+        // From here the identity is gone, so what is left is this phone. A failure here is
+        // reported as incomplete, never as "unchanged".
         runCatching { localWipe.clearEverything() }
-            .onFailure { cleanupError = cleanupError ?: it }
-        // The identity is already deleted here. Reporting this as a network error would tell
-        // her the account is unchanged, which would be false.
-        cleanupError?.let { throw AuthException(AuthError.DELETION_INCOMPLETE, it) }
+            .onFailure { throw AuthException(AuthError.DELETION_INCOMPLETE, it) }
     }
 
     override suspend fun reauthenticate(password: String) {

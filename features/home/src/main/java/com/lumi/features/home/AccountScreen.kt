@@ -134,18 +134,21 @@ class AccountViewModel @Inject constructor(
     /**
      * Delete the account, and finish the job.
      *
-     * A delete needs a sign-in from a moment ago. When the first attempt is refused for that, the
-     * screen asks for the password and this retries with a fresh credential, so the button
-     * completes instead of stopping at a guard and asking her to sign out and back in.
+     * The password is the confirmation, and it is asked for before anything is touched: the
+     * server records have to be removed while the sign-in still exists, and a delete also needs a
+     * sign-in from a moment ago. Confirming first means a refused delete costs nothing, and the
+     * button finishes the job instead of stopping at a guard and asking her to sign out and back in.
      */
     fun deleteAccount(password: String? = null) = launch {
         deleteProblem.value = null
-        if (!password.isNullOrBlank()) {
-            val reauth = runCatching { authRepository.reauthenticate(password) }
-            reauth.exceptionOrNull()?.let { error ->
-                deleteProblem.value = problemOf(error)
-                return@launch
-            }
+        if (password.isNullOrBlank()) {
+            deleteProblem.value = DeleteProblem.REAUTH
+            return@launch
+        }
+        val reauth = runCatching { authRepository.reauthenticate(password) }
+        reauth.exceptionOrNull()?.let { error ->
+            deleteProblem.value = problemOf(error)
+            return@launch
         }
         deleteProblem.value = runCatching { authRepository.deleteAccount() }
             .exceptionOrNull()
@@ -505,10 +508,10 @@ private fun AccountBody(
 
     if (confirming != null) {
         val deleting = confirming == "delete"
-        // Deleting needs a sign-in from a moment ago. When the first attempt was refused for
-        // that, the password is asked for here and the delete is retried with it, so the button
-        // finishes the job instead of stopping at the guard.
-        val needsPassword = deleting && state.deleteProblem == DeleteProblem.REAUTH
+        // The password is the confirmation for a delete. It is asked for every time, because the
+        // delete needs a sign-in from a moment ago and because nothing is removed until it is
+        // given: a refused delete then costs nothing at all.
+        val needsPassword = deleting
         var password by remember { mutableStateOf("") }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirming = null },
@@ -556,7 +559,10 @@ private fun AccountBody(
                         val typed = password
                         confirming = null
                         if (deleting) onDelete(typed.ifBlank { null }) else onSignOut()
-                    }
+                    },
+                    // A delete cannot go ahead without the confirmation, so it stays disabled
+                    // rather than being pressable and then refused.
+                    enabled = !deleting || password.isNotBlank()
                 ) {
                     Text(
                         text = if (deleting) strings.accountConfirmDelete else strings.accountConfirmSignOut,
