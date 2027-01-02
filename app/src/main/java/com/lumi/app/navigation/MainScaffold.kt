@@ -123,6 +123,13 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
             )
         }
     ) { padding ->
+        // The five tab screens keep their state for as long as the app is on screen.
+        //
+        // A tab tap used to destroy the screen she left and build the new one from scratch, view
+        // model included, so every switch re-ran that screen's queries and decrypted its rows
+        // again. Her data is read once now: the view models belong to this screen's owner, not to
+        // the tab's own back stack entry, so switching tabs shows what is already loaded.
+        val tabOwner = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
         NavHost(
             navController = navController,
             startDestination = startRoute?.takeIf { route -> Tab.entries.any { it.route == route } }
@@ -133,6 +140,7 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
         ) {
             composable(Tab.HOME.route) {
                 HomeScreen(
+                    viewModel = androidx.hilt.navigation.compose.hiltViewModel(tabOwner),
                     onOpenCheckIn = { navController.navigate(CHECK_IN_ROUTE) },
                     onOpenAccount = { navController.navigate(ACCOUNT_ROUTE) },
                     onOpenHelp = { navController.navigate(HELP_ROUTE) },
@@ -177,13 +185,17 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
                 CheckInScreen(onBack = { navController.popBackStack() })
             }
             composable(Tab.CYCLE.route) {
-                CycleScreen(onOpenPeriod = { id -> navController.navigate("cycle/period/$id") })
+                CycleScreen(
+                    onOpenPeriod = { id -> navController.navigate("cycle/period/$id") },
+                    viewModel = androidx.hilt.navigation.compose.hiltViewModel(tabOwner)
+                )
             }
             composable(PERIOD_ROUTE) {
                 PeriodDetailsScreen(onBack = { navController.popBackStack() })
             }
             composable(Tab.NOURISH.route) {
                 com.lumi.features.nourish.NourishScreen(
+                    viewModel = androidx.hilt.navigation.compose.hiltViewModel(tabOwner),
                     onOpenRecipe = { id -> navController.navigate("nourish/recipe/$id") },
                     onOpenKitchen = { navController.navigate("nourish/kitchen") },
                     onOpenShoppingList = { navController.navigate("nourish/shopping") }
@@ -211,6 +223,7 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
             }
             composable(Tab.CARE.route) {
                 com.lumi.features.care.CareScreen(
+                    viewModel = androidx.hilt.navigation.compose.hiltViewModel(tabOwner),
                     onOpenSection = { section ->
                         when (section) {
                             "take-care" -> navController.navigate(TAKE_CARE_ROUTE)
@@ -271,7 +284,10 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
                 )
             }
             composable(Tab.LUMI.route) {
-                LumiScreen(onOpenHelp = { navController.navigate(HELP_ROUTE) })
+                LumiScreen(
+                    onOpenHelp = { navController.navigate(HELP_ROUTE) },
+                    viewModel = androidx.hilt.navigation.compose.hiltViewModel(tabOwner)
+                )
             }
             composable(APP_LOCK_ROUTE) {
                 com.lumi.features.home.AppLockSettingsScreen(
