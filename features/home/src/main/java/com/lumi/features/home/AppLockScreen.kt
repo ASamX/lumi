@@ -70,7 +70,7 @@ class AppLockSession @Inject constructor() {
 
 /** What the gate needs to draw itself. */
 data class LockUiState(
-    val language: Language = Language.ARABIC,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val lock: AppLock = AppLock(),
     val unlocked: Boolean = false,
     val wrongTries: Int = 0,
@@ -404,7 +404,7 @@ fun LockPreview(language: Language) {
 enum class LockSetupNote { NONE, PIN_TOO_SHORT, PIN_MISMATCH, WRONG_PIN, TURNED_ON, TURNED_OFF }
 
 data class LockSetupState(
-    val language: Language = Language.ARABIC,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val lock: AppLock = AppLock(),
     val note: LockSetupNote = LockSetupNote.NONE,
     /** The phone has a screen lock of its own, which is what makes this lock mean anything. */

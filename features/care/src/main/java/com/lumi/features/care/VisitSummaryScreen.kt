@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class VisitSummaryState(
-    val language: Language = Language.ARABIC,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val entries: Int = 0,
     val checkIns: Int = 0
 )

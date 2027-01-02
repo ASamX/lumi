@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -146,6 +148,7 @@ fun RobotCustomizationScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RobotCustomizationContent(
     look: RobotLook,
@@ -269,7 +272,10 @@ fun RobotCustomizationContent(
         )
 
         Text(text = if (arabic) "اللون" else "Colour", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             listOf(
                 "default" to (if (arabic) "زي ما هو" else "Original"),
                 "teal" to (if (arabic) "فيروزي" else "Teal"),
@@ -285,7 +291,10 @@ fun RobotCustomizationContent(
         }
 
         Text(text = if (arabic) "إضافة صغيرة" else "A small extra", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             listOf(
                 "none" to (if (arabic) "من غير حاجة" else "Nothing"),
                 "flower" to (if (arabic) "وردة" else "Flower"),
@@ -302,7 +311,10 @@ fun RobotCustomizationContent(
         }
 
         Text(text = if (arabic) "هدوم لومي" else "Lumi's clothes", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             listOf(
                 "none" to (if (arabic) "من غير لبس" else "Nothing"),
                 "apron" to (if (arabic) "مريلة" else "Apron"),
@@ -318,7 +330,10 @@ fun RobotCustomizationContent(
         }
 
         Text(text = if (arabic) "الخلفية" else "Backdrop", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             listOf(
                 "cream" to (if (arabic) "كريمي" else "Cream"),
                 "lilac" to (if (arabic) "موف" else "Lilac"),
@@ -333,7 +348,10 @@ fun RobotCustomizationContent(
         }
 
         Text(text = if (arabic) "طريقة السلام" else "How Lumi says hello", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             listOf(
                 "gentle" to (if (arabic) "هادي" else "Gentle"),
                 "short" to (if (arabic) "قصير" else "Short"),

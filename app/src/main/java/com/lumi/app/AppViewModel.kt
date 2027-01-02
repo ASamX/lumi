@@ -15,7 +15,7 @@ import javax.inject.Inject
 
 data class AppState(
     val loading: Boolean = true,
-    val language: Language = Language.ENGLISH,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val onboardingComplete: Boolean = false,
     val signedIn: Boolean = false,
     val displayName: String? = null,
@@ -57,6 +57,9 @@ class AppViewModel @Inject constructor(
         preferencesRepository.observe(),
         authRepository.currentUser
     ) { prefs, user ->
+        // Keep the launch-time value current, so a screen created later in the session seeds from
+        // the language she is actually in rather than from the one the app started with.
+        com.lumi.core.common.AppLanguage.current = prefs.language
         val override = com.lumi.core.common.screenshot.ScreenshotOverrides
         AppState(
             loading = false,

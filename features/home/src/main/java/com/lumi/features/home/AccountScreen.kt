@@ -64,7 +64,7 @@ data class AccountState(
     val name: String? = null,
     val email: String = "",
     val photoThumb: String? = null,
-    val language: Language = Language.ENGLISH,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val personality: LumiPersonality = LumiPersonality.GENTLE,
     val theme: ThemeChoice = ThemeChoice.LIGHT,
     val overlayEnabled: Boolean = false,

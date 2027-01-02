@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class VisitPrepState(
-    val language: Language = Language.ARABIC,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val questions: List<VisitQuestion> = emptyList(),
     val notes: String = ""
 )

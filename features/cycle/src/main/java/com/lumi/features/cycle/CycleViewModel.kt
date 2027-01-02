@@ -36,7 +36,7 @@ private val EMPTY_ESTIMATE = CycleEstimate(
 
 data class CycleUiState(
     val loading: Boolean = true,
-    val language: Language = Language.ENGLISH,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val today: LocalDate = LocalDate.now(),
     val month: YearMonth = YearMonth.now(),
     val entries: List<CycleEntry> = emptyList(),

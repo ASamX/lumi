@@ -120,7 +120,7 @@ class CareViewModel @Inject constructor(
 ) : ViewModel() {
     val language: StateFlow<Language> = preferences.observe()
         .map { it.language }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Language.ARABIC)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.lumi.core.common.AppLanguage.current)
 
     // Care used to look the same on every day of the month. On a period day it says so, in the
     // same voice as the rest of the app, before it offers anything.

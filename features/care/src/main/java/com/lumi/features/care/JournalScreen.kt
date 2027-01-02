@@ -66,7 +66,7 @@ class JournalViewModel @Inject constructor(
 
     val language: StateFlow<Language> = preferences.observe()
         .map { it.language }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Language.ARABIC)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.lumi.core.common.AppLanguage.current)
 
     private val _entries = MutableStateFlow<List<JournalEntry>>(emptyList())
     val entries: StateFlow<List<JournalEntry>> = _entries.asStateFlow()

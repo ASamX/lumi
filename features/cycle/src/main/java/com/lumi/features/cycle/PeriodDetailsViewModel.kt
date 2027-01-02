@@ -22,7 +22,7 @@ import javax.inject.Inject
 
 data class PeriodDetailsUiState(
     val loading: Boolean = true,
-    val language: Language = Language.ENGLISH,
+    val language: Language = com.lumi.core.common.AppLanguage.current,
     val entry: CycleEntry? = null,
     val saved: Boolean = false,
     /** True when the change was refused, so the screen can say why instead of redrawing. */
