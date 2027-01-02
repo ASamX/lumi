@@ -48,7 +48,7 @@ class LumiConversationEngine @Inject constructor() {
         SafetyScreen.route(input)?.let { route -> return safetyReply(route, country) }
 
         val moment = momentFor(input)
-        return answer(moment, pickLine(moment, recentOrLast(recentReplies, lastReply), random), personality)
+        return answer(moment, pickLine(moment, recentOrLast(recentReplies, lastReply), random, hour), personality)
     }
 
     /** After she answers a check-in, the bank has a line for each mood she picked. */
@@ -58,7 +58,9 @@ class LumiConversationEngine @Inject constructor() {
         personality: LumiPersonality = LumiPersonality.GENTLE,
         lastReply: String? = null,
         recentReplies: List<String> = emptyList(),
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        /** The phone's own hour, so a line that names a time is only said at that time. */
+        hour: Int? = null
     ): ChatReply {
         val moment = when {
             addedSymptoms -> ReplyMoment.CHECKIN_SYMPTOMS
@@ -71,7 +73,7 @@ class LumiConversationEngine @Inject constructor() {
                 null -> ReplyMoment.TALK
             }
         }
-        return answer(moment, pickLine(moment, recentOrLast(recentReplies, lastReply), random), personality)
+        return answer(moment, pickLine(moment, recentOrLast(recentReplies, lastReply), random, hour), personality)
     }
 
     /** Lumi speaks first after a while of quiet, or after a sad answer that went quiet. */
@@ -80,10 +82,11 @@ class LumiConversationEngine @Inject constructor() {
         personality: LumiPersonality = LumiPersonality.GENTLE,
         lastReply: String? = null,
         recentReplies: List<String> = emptyList(),
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        hour: Int? = null
     ): ChatReply {
         val moment = if (previousAnswerWasSad) ReplyMoment.QUIET_AFTER_SAD else ReplyMoment.QUIET_FIRST
-        return answer(moment, pickLine(moment, recentOrLast(recentReplies, lastReply), random), personality)
+        return answer(moment, pickLine(moment, recentOrLast(recentReplies, lastReply), random, hour), personality)
     }
 
     /** She comes back after days away: no accounting, and no streak to answer for. */
@@ -91,10 +94,11 @@ class LumiConversationEngine @Inject constructor() {
         personality: LumiPersonality = LumiPersonality.GENTLE,
         lastReply: String? = null,
         recentReplies: List<String> = emptyList(),
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        hour: Int? = null
     ): ChatReply = answer(
         ReplyMoment.BACK_AFTER_DAYS,
-        pickLine(ReplyMoment.BACK_AFTER_DAYS, recentOrLast(recentReplies, lastReply), random),
+        pickLine(ReplyMoment.BACK_AFTER_DAYS, recentOrLast(recentReplies, lastReply), random, hour),
         personality
     )
 
@@ -102,7 +106,12 @@ class LumiConversationEngine @Inject constructor() {
     private fun recentOrLast(recentReplies: List<String>, lastReply: String?): List<String> =
         if (recentReplies.isNotEmpty()) recentReplies else listOfNotNull(lastReply)
 
-    private fun pickLine(moment: ReplyMoment, recentReplies: List<String>, random: Random): BankLine {
+    private fun pickLine(
+        moment: ReplyMoment,
+        recentReplies: List<String>,
+        random: Random,
+        hour: Int? = null
+    ): BankLine {
         val shapes = ReplyBank.shapesOf(recentReplies)
         val signatureCoolingDown = ReplyBank.signatureRecentlyUsed(recentReplies)
         return ReplyBank.pick(
@@ -110,9 +119,10 @@ class LumiConversationEngine @Inject constructor() {
             recentTexts = recentReplies,
             recentShapes = shapes,
             signatureCoolingDown = signatureCoolingDown,
-            random = random
+            random = random,
+            hour = hour
         )
-            ?: ReplyBank.pick(ReplyMoment.TALK, recentTexts = recentReplies, random = random)
+            ?: ReplyBank.pick(ReplyMoment.TALK, recentTexts = recentReplies, random = random, hour = hour)
             ?: BankLine("I'm here.", "أنا معاكي.", LineShape.SIGNATURE)
     }
 

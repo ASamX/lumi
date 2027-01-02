@@ -30,8 +30,34 @@ enum class LineShape {
     SIGNATURE
 }
 
-/** One approved line, in both languages, with the shape it uses. */
-data class BankLine(val en: String, val ar: String, val shape: LineShape) {
+/**
+ * The part of the day a line belongs to.
+ *
+ * A greeting that says "morning" is only true in the morning. He was wished a good morning at
+ * 9:47 at night, because nothing in the bank knew what time it was, so a line can now say which
+ * hours it is for and the picker refuses it outside them.
+ */
+enum class DayBand {
+    MORNING, AFTERNOON, EVENING, NIGHT;
+
+    companion object {
+        fun of(hour: Int): DayBand = when (hour) {
+            in 5..11 -> MORNING
+            in 12..16 -> AFTERNOON
+            in 17..21 -> EVENING
+            else -> NIGHT
+        }
+    }
+}
+
+/** One approved line, in both languages, with the shape it uses and, if it names a time, when. */
+data class BankLine(
+    val en: String,
+    val ar: String,
+    val shape: LineShape,
+    /** Null means the line is true at any hour. */
+    val band: DayBand? = null
+) {
     fun text(language: Language): String = if (language == Language.ARABIC) ar else en
 }
 
@@ -795,7 +821,27 @@ object ReplyBank {
             BankLine(
                 en = "Morning. I hope the start of the day was gentle on you.",
                 ar = "صباح الخير. يا رب أول اليوم يكون كان هادي عليكي.",
-                shape = LineShape.SIGNATURE
+                shape = LineShape.SIGNATURE,
+                band = DayBand.MORNING
+            ),
+            // The same hello for the rest of the day, so an evening greeting is never a morning one.
+            BankLine(
+                en = "Afternoon. How is the day sitting with you so far?",
+                ar = "مساء الخير. النهاردة ماشي معاكي إزاي لحد دلوقتي؟",
+                shape = LineShape.ASK,
+                band = DayBand.AFTERNOON
+            ),
+            BankLine(
+                en = "Evening. I'm here if the day left you with something to say.",
+                ar = "مساء الخير. أنا هنا لو اليوم ساب فيكي حاجة تحكيها.",
+                shape = LineShape.LISTEN,
+                band = DayBand.EVENING
+            ),
+            BankLine(
+                en = "Hi. It's late, so we can keep this quiet if you want.",
+                ar = "أهلاً. الوقت اتأخر، فلو تحبي نفضل هادي، ماشي.",
+                shape = LineShape.OBSERVE,
+                band = DayBand.NIGHT
             ),
         ),
         ReplyMoment.SURPRISE to listOf(
@@ -1419,6 +1465,34 @@ object ReplyBank {
 
     fun lines(moment: ReplyMoment): List<BankLine> = bank[moment].orEmpty()
 
+    /**
+     * The lines for this moment that are true at this hour.
+     *
+     * A line that names a time is only offered in its own part of the day; a line that names no
+     * time is always offered. When the hour is unknown every line is offered, because refusing
+     * them all would leave her with nothing to read.
+     */
+    fun linesFor(moment: ReplyMoment, hour: Int?): List<BankLine> {
+        val all = lines(moment)
+        if (hour == null) return all
+        val band = DayBand.of(hour)
+        return all.filter { it.band == null || it.band == band }.ifEmpty { all }
+    }
+
+    /**
+     * A line Lumi already said, in the language she is in now.
+     *
+     * Messages are stored as the words that were shown, so a line said in English stayed English
+     * on an Arabic screen: the conversation had started before she switched. The bank holds both
+     * languages of every line, so the same line can be shown in the current one.
+     */
+    fun localised(text: String, language: Language): String {
+        val line = bank.values.asSequence().flatten()
+            .firstOrNull { it.en == text || it.ar == text }
+            ?: return text
+        return line.text(language)
+    }
+
     fun moments(): List<ReplyMoment> = bank.keys.toList()
 
     /**
@@ -1434,9 +1508,10 @@ object ReplyBank {
         recentTexts: List<String> = emptyList(),
         recentShapes: List<LineShape> = emptyList(),
         signatureCoolingDown: Boolean = false,
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        hour: Int? = null
     ): BankLine? {
-        val all = lines(moment)
+        val all = linesFor(moment, hour)
         if (all.isEmpty()) return null
         if (all.size == 1) return all.first()
 

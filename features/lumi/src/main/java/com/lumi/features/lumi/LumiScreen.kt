@@ -148,7 +148,12 @@ fun LumiHomeBody(
         LumiTextButton(text = strings.notifOpen, onClick = onSettings)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = if (state.messages.isEmpty()) strings.chatEmpty else state.messages.last().text,
+            text = if (state.messages.isEmpty()) {
+                strings.chatEmpty
+            } else {
+                // A line said before she switched language is shown in the one she is in now.
+                com.lumi.domain.usecase.ReplyBank.localised(state.messages.last().text, state.language)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -192,7 +197,8 @@ fun LumiHomeBody(
                     Spacer(Modifier.height(8.dp))
                     state.messages.takeLast(3).forEach { message ->
                         Text(
-                            text = (if (message.fromLumi) strings.appName + ": " else "") + message.text,
+                            text = (if (message.fromLumi) strings.appName + ": " else "") +
+                                com.lumi.domain.usecase.ReplyBank.localised(message.text, state.language),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -254,7 +260,8 @@ fun ConversationBody(
                     ChatBubble(
                         message = message,
                         firstOfRun = previous == null || previous.fromLumi != message.fromLumi,
-                        lastOfRun = next == null || next.fromLumi != message.fromLumi
+                        lastOfRun = next == null || next.fromLumi != message.fromLumi,
+                        language = state.language
                     )
                 }
                 if (state.typing) {
@@ -468,7 +475,13 @@ private fun EmptyChat(
 }
 
 @Composable
-private fun ChatBubble(message: ChatMessage, firstOfRun: Boolean, lastOfRun: Boolean) {
+private fun ChatBubble(
+    message: ChatMessage,
+    firstOfRun: Boolean,
+    lastOfRun: Boolean,
+    /** The language the app is in now, so a line said in the other one is shown translated. */
+    language: com.lumi.domain.model.Language
+) {
     val mine = !message.fromLumi
     val time = remember(message.atMillis) {
         java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -502,7 +515,7 @@ private fun ChatBubble(message: ChatMessage, firstOfRun: Boolean, lastOfRun: Boo
                 ) else null
             ) {
                 com.lumi.core.designsystem.component.DialableText(
-                    text = message.text,
+                    text = com.lumi.domain.usecase.ReplyBank.localised(message.text, language),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
