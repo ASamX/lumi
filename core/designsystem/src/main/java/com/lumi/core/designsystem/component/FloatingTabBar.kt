@@ -83,7 +83,7 @@ private val NightInactive = Color(0xFFD0C9DE)
 private const val NightOutlineAlpha = 0.38f
 private const val NightCapsuleAlpha = 0.26f
 private const val NightInactiveAlpha = 0.75f
-private const val NightGlowAlpha = 0.24f
+private const val NightGlowAlpha = 0.12f
 
 /**
  * The floating bar.
@@ -170,8 +170,10 @@ fun LumiFloatingBar(
             // in daylight there is none at all. It sits low and to the left, behind the bar, so
             // only the spill shows.
             if (night) {
-                val glowCentre = Offset(size.width * 0.14f, size.height * 0.88f)
-                val glowRadius = minOf(size.width, size.height) * 0.65f
+                // Anchored to the box's own bottom-left corner, which is below the bar rather than
+                // under any tab: a glow that sat under a column read as that tab being lit.
+                val glowCentre = Offset(-size.width * 0.04f, size.height * 1.02f)
+                val glowRadius = minOf(size.width, size.height) * 0.72f
                 drawCircle(
                     // Colour stops as pairs: this Compose version's radialGradient takes either
                     // colours or stops, not both, and the falloff needs the stops.
