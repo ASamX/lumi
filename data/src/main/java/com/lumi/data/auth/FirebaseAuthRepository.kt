@@ -100,7 +100,9 @@ class FirebaseAuthRepository @Inject constructor(
     }
 
     override suspend fun deleteAccount() {
-        val user = auth.currentUser ?: throw AuthException(AuthError.UNKNOWN)
+        // No signed-in user means the identity has to be established again before anything can
+        // be removed, which is the same instruction as a stale sign-in, not an unknown failure.
+        val user = auth.currentUser ?: throw AuthException(AuthError.REAUTH_REQUIRED)
         val uid = user.uid
         // The auth user goes first. Firebase refuses this when the sign-in is old, and that
         // refusal happens before anything has been removed, which is the only way to keep the
@@ -116,6 +118,13 @@ class FirebaseAuthRepository @Inject constructor(
         // The identity is already deleted here. Reporting this as a network error would tell
         // her the account is unchanged, which would be false.
         cleanupError?.let { throw AuthException(AuthError.DELETION_INCOMPLETE, it) }
+    }
+
+    override suspend fun reauthenticate(password: String) {
+        val user = auth.currentUser ?: throw AuthException(AuthError.REAUTH_REQUIRED)
+        val email = user.email ?: throw AuthException(AuthError.REAUTH_REQUIRED)
+        val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(email, password)
+        runAuth { user.reauthenticate(credential).await() }
     }
 
     private inline fun runAuth(block: () -> Unit) {
@@ -134,7 +143,11 @@ class FirebaseAuthRepository @Inject constructor(
         } catch (e: com.google.firebase.FirebaseNetworkException) {
             throw AuthException(AuthError.NETWORK, e)
         } catch (e: com.google.firebase.auth.FirebaseAuthException) {
-            val code = e.errorCode
+            // Firebase reports codes like ERROR_REQUIRES_RECENT_LOGIN, upper case with
+            // underscores. Comparing them against "requires-recent-login" never matched, so a
+            // delete that needed a fresh sign-in was reported as an unknown failure and could
+            // never complete. The code is normalised first.
+            val code = e.errorCode.orEmpty().lowercase().replace('_', '-')
             throw when {
                 code.contains("too-many-requests") -> AuthException(AuthError.TOO_MANY_ATTEMPTS, e)
                 code.contains("requires-recent-login") -> AuthException(AuthError.REAUTH_REQUIRED, e)

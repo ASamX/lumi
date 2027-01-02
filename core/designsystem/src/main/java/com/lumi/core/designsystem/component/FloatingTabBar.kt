@@ -125,9 +125,12 @@ fun LumiFloatingBar(
             // bend cut by the endcap. Its width is budgeted from the end tab's position, the tightest
             // one, so it is the same width under every tab instead of narrowing at the ends.
             val firstCentre = innerLeft + itemWidth / 2f
+            // The widest the bend can be: its shoulder may sit right where the flat top edge
+            // begins, with only the stroke's width kept clear of the endcap. The cell no longer
+            // caps it, so the arc is as wide as the pill's ends allow.
             val half = minOf(
-                itemWidth * 0.46f,
-                firstCentre - radius - 4.dp.toPx()
+                itemWidth * 0.62f,
+                firstCentre - radius - 2.dp.toPx()
             )
             val left = centreX - half
             val right = centreX + half

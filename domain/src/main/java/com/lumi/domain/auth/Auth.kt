@@ -53,5 +53,11 @@ interface AuthRepository {
      * leaves nothing half-deleted if it does: a refusal there means nothing has been removed yet.
      * Only after it succeeds are the server records and the phone wiped.
      */
+    /**
+     * Prove the sign-in again, with the password, so a delete can go through. Firebase refuses to
+     * delete an account whose sign-in is old, and the only way past that is a fresh credential.
+     */
+    suspend fun reauthenticate(password: String)
+
     suspend fun deleteAccount()
 }

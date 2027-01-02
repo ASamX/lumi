@@ -53,6 +53,10 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setLastTab(route) }
     }
 
+    // Read once per process. It used to run inside the state transform, which meant two file
+    // reads every time a preference or the signed-in user changed, on the main dispatcher.
+    private val crashedLastLaunch: Boolean by lazy { com.lumi.app.CrashLog.previousLaunchCrashed(context) }
+
     val state: StateFlow<AppState> = combine(
         preferencesRepository.observe(),
         authRepository.currentUser
@@ -68,7 +72,7 @@ class AppViewModel @Inject constructor(
             signedIn = override.onboardingComplete != null || user != null,
             displayName = user?.displayName,
             lastTab = prefs.lastTab,
-            crashedLastLaunch = com.lumi.app.CrashLog.previousLaunchCrashed(context),
+            crashedLastLaunch = crashedLastLaunch,
             email = user?.email,
             emailVerified = user?.emailVerified ?: true,
             theme = prefs.theme

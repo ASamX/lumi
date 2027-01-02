@@ -131,19 +131,35 @@ class AccountViewModel @Inject constructor(
 
     fun signOut() = launch { runCatching { authRepository.signOut() } }
 
-    fun deleteAccount() = launch {
-        // A delete that fails must say so: silence is why it looked like nothing happened.
+    /**
+     * Delete the account, and finish the job.
+     *
+     * A delete needs a sign-in from a moment ago. When the first attempt is refused for that, the
+     * screen asks for the password and this retries with a fresh credential, so the button
+     * completes instead of stopping at a guard and asking her to sign out and back in.
+     */
+    fun deleteAccount(password: String? = null) = launch {
+        deleteProblem.value = null
+        if (!password.isNullOrBlank()) {
+            val reauth = runCatching { authRepository.reauthenticate(password) }
+            reauth.exceptionOrNull()?.let { error ->
+                deleteProblem.value = problemOf(error)
+                return@launch
+            }
+        }
         deleteProblem.value = runCatching { authRepository.deleteAccount() }
             .exceptionOrNull()
-            ?.let { error ->
-                val auth = error as? com.lumi.domain.auth.AuthException
-                when (auth?.error) {
-                    com.lumi.domain.auth.AuthError.REAUTH_REQUIRED -> DeleteProblem.REAUTH
-                    com.lumi.domain.auth.AuthError.NETWORK -> DeleteProblem.NETWORK
-                    com.lumi.domain.auth.AuthError.DELETION_INCOMPLETE -> DeleteProblem.DELETION_INCOMPLETE
-                    else -> DeleteProblem.UNKNOWN
-                }
-            }
+            ?.let { problemOf(it) }
+    }
+
+    private fun problemOf(error: Throwable): DeleteProblem {
+        val auth = error as? com.lumi.domain.auth.AuthException
+        return when (auth?.error) {
+            com.lumi.domain.auth.AuthError.REAUTH_REQUIRED -> DeleteProblem.REAUTH
+            com.lumi.domain.auth.AuthError.NETWORK -> DeleteProblem.NETWORK
+            com.lumi.domain.auth.AuthError.DELETION_INCOMPLETE -> DeleteProblem.DELETION_INCOMPLETE
+            else -> DeleteProblem.UNKNOWN
+        }
     }
 
     private fun launch(block: suspend () -> Unit) {
@@ -172,7 +188,7 @@ fun AccountScreen(
         onPhoto = viewModel::setPhoto,
         onOverlay = viewModel::setOverlay,
         onSignOut = viewModel::signOut,
-        onDelete = viewModel::deleteAccount,
+        onDelete = { password -> viewModel.deleteAccount(password) },
         onOpenMemory = onOpenMemory,
         onOpenRobotLook = onOpenRobotLook,
         onOpenInsights = onOpenInsights,
@@ -210,7 +226,7 @@ private fun AccountBody(
     onPhoto: (String?) -> Unit,
     onOverlay: (Boolean) -> Unit,
     onSignOut: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (String?) -> Unit,
     onOpenMemory: () -> Unit = {},
     onOpenRobotLook: () -> Unit = {},
     onOpenInsights: () -> Unit = {},
@@ -448,9 +464,9 @@ private fun AccountBody(
             Text(
                 text = when (problem) {
                     DeleteProblem.REAUTH -> if (state.language == Language.ARABIC) {
-                        "الحساب محتاج تسجيل دخول تاني قبل المسح. سجلي خروج ودخول، وبعدين امسحي."
+                        "المسح محتاج يتأكد إنك إنتي. اضغطي «امسحي حسابي» تاني واكتبي كلمة السر، والمسح هيكمل."
                     } else {
-                        "Deleting needs a fresh sign-in. Sign out, sign in again, then delete."
+                        "Deleting needs to confirm it is you. Press delete again and type your password, and it will finish."
                     }
                     DeleteProblem.NETWORK -> if (state.language == Language.ARABIC) {
                         "مفيش نت. الحساب زي ما هو، وجرّبي تاني لما النت يرجع."
@@ -489,6 +505,11 @@ private fun AccountBody(
 
     if (confirming != null) {
         val deleting = confirming == "delete"
+        // Deleting needs a sign-in from a moment ago. When the first attempt was refused for
+        // that, the password is asked for here and the delete is retried with it, so the button
+        // finishes the job instead of stopping at the guard.
+        val needsPassword = deleting && state.deleteProblem == DeleteProblem.REAUTH
+        var password by remember { mutableStateOf("") }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirming = null },
             title = {
@@ -498,16 +519,43 @@ private fun AccountBody(
                 )
             },
             text = {
-                Text(
-                    text = if (deleting) strings.accountDeleteBody else strings.accountSignOutBody,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column {
+                    Text(
+                        text = if (deleting) strings.accountDeleteBody else strings.accountSignOutBody,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (needsPassword) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = if (state.language == Language.ARABIC) {
+                                "اكتبي كلمة السر عشان نأكد إنك إنتي، وبعدها المسح يكمل."
+                            } else {
+                                "Type your password to confirm it is you, and the delete will finish."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        androidx.compose.material3.OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            singleLine = true,
+                            label = {
+                                Text(
+                                    if (state.language == Language.ARABIC) "كلمة السر" else "Password"
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             },
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
+                        val typed = password
                         confirming = null
-                        if (deleting) onDelete() else onSignOut()
+                        if (deleting) onDelete(typed.ifBlank { null }) else onSignOut()
                     }
                 ) {
                     Text(
