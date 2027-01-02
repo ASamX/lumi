@@ -153,8 +153,8 @@ object ReplyBank {
                 shape = LineShape.ASK
             ),
             BankLine(
-                en = "Anything you're allergic to? You can note it in the app so it is written down.",
-                ar = "في حاجة عندك حساسية منها؟ تقدري تسجّليها في التطبيق عشان تفضل مكتوبة.",
+                en = "Anything you're allergic to? Worth writing down somewhere you'll see it.",
+                ar = "في حاجة عندك حساسية منها؟ يستاهل تكتبيها في حتة تشوفيها.",
                 shape = LineShape.OBSERVE
             ),
             BankLine(
