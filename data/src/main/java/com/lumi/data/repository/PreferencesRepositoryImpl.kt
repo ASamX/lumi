@@ -135,7 +135,6 @@ class PreferencesRepositoryImpl @Inject constructor(
                 com.lumi.domain.model.ThemeChoice.valueOf(prefs[THEME] ?: "LIGHT")
             }.getOrDefault(com.lumi.domain.model.ThemeChoice.LIGHT)
         )
-    }
 
     override suspend fun setPantry(ids: Set<String>) {
         dataSource.edit { prefs -> prefs[PANTRY] = ids }
