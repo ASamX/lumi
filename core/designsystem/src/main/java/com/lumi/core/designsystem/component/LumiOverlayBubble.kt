@@ -23,6 +23,9 @@ import com.lumi.domain.model.LumiState
 fun LumiOverlayBubble(
     state: LumiState,
     modifier: Modifier = Modifier,
+    // True only while she has a line on screen: the robot moves when she is talking and is a still
+    // frame the rest of the time, so a bubble sitting on the screen costs no animation.
+    animate: Boolean = false,
     accessory: RobotAccessory = RobotAccessory.NONE,
     palette: RobotPalette = RobotPalette.Default,
     outfit: RobotOutfit = RobotOutfit.NONE
@@ -36,7 +39,14 @@ fun LumiOverlayBubble(
         tonalElevation = 0.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
-            LumiRobot(state = state, size = 58.dp, still = true, palette = palette, accessory = accessory, outfit = outfit)
+            LumiRobot(
+                state = state,
+                size = 58.dp,
+                still = !animate,
+                palette = palette,
+                accessory = accessory,
+                outfit = outfit
+            )
         }
     }
 }

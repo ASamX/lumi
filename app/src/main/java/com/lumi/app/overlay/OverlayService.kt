@@ -13,7 +13,13 @@ import android.view.MotionEvent
 import android.graphics.Rect
 import android.os.Build
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -27,7 +33,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.lumi.app.MainActivity
 import com.lumi.app.R
 import com.lumi.core.designsystem.component.LumiOverlayBubble
+import com.lumi.core.designsystem.component.LumiOverlaySpeech
 import com.lumi.core.designsystem.theme.LumiTheme
+import com.lumi.data.local.prefs.PreferencesDataSource.Companion.PERSONALITY
 import com.lumi.domain.model.Language
 import com.lumi.domain.model.LumiState
 import dagger.hilt.android.AndroidEntryPoint
@@ -53,6 +61,12 @@ class OverlayService : Service() {
     @Inject
     lateinit var settings: OverlaySettings
 
+    @Inject
+    lateinit var conversation: com.lumi.domain.usecase.LumiConversationEngine
+
+    @Inject
+    lateinit var preferences: com.lumi.data.local.prefs.PreferencesDataSource
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var windowManager: WindowManager
     private var view: ComposeView? = null
@@ -60,6 +74,9 @@ class OverlayService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     // Once she has dragged it, the stored position stops being the authority for this run.
     private var userMoved = false
+    // What Lumi is saying right now, if anything, and how far the window was lifted to make room.
+    private val speech = MutableStateFlow<String?>(null)
+    private var speechLift = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -110,13 +127,11 @@ class OverlayService : Service() {
                 val gesture = Modifier
                     .pointerInput(Unit) {
                         detectTapGestures(
-                            onTap = { openApp() },
-                            onLongPress = {
-                                scope.launch {
-                                    settings.hideForToday(LocalDate.now())
-                                    stopSelf()
-                                }
-                            }
+                            // A tap asks Lumi to say something; a tap while she is talking puts the
+                            // line away. Opening the app is the long press, so a tap never takes her
+                            // out of what she was doing by accident.
+                            onTap = { if (speech.value == null) saySomething() else hideSpeech() },
+                            onLongPress = { openApp() }
                         )
                     }
                     .pointerInput(Unit) {
@@ -132,13 +147,25 @@ class OverlayService : Service() {
                 val colourKey by settings.colour.collectAsState(initial = "default")
                 val outfitKey by settings.outfit.collectAsState(initial = "none")
                 LumiTheme(language = Language.ENGLISH) {
-                    LumiOverlayBubble(
-                        state = LumiState.IDLE,
-                        modifier = gesture,
-                        accessory = com.lumi.core.designsystem.component.robotAccessoryFor(accessoryKey),
-                        palette = com.lumi.core.designsystem.component.robotPaletteFor(colourKey),
-                        outfit = com.lumi.core.designsystem.component.robotOutfitFor(outfitKey)
-                    )
+                    val line by speech.collectAsState()
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        line?.let { said ->
+                            LumiOverlaySpeech(
+                                text = said,
+                                modifier = Modifier.onSizeChanged { size ->
+                                    liftWindowFor(size.height)
+                                }
+                            )
+                        }
+                        LumiOverlayBubble(
+                            state = if (line != null) LumiState.GREETING else LumiState.IDLE,
+                            animate = line != null,
+                            modifier = gesture,
+                            accessory = com.lumi.core.designsystem.component.robotAccessoryFor(accessoryKey),
+                            palette = com.lumi.core.designsystem.component.robotPaletteFor(colourKey),
+                            outfit = com.lumi.core.designsystem.component.robotOutfitFor(outfitKey)
+                        )
+                    }
                 }
             }
         }
@@ -155,6 +182,55 @@ class OverlayService : Service() {
                 }
             }
         }
+    }
+
+    /**
+     * Lumi's own line, from the same engine the app uses, chosen for the time of day. The window is
+     * lifted by the height of the line so the robot does not move when she starts talking.
+     */
+    private fun saySomething() {
+        scope.launch {
+            val prefs = runCatching { preferences.data.first() }.getOrNull()
+            val hour = java.time.LocalTime.now().hour
+            val time = when {
+                hour < 12 -> com.lumi.domain.model.CheckInTime.MORNING
+                hour < 18 -> com.lumi.domain.model.CheckInTime.AFTERNOON
+                else -> com.lumi.domain.model.CheckInTime.EVENING
+            }
+            val personality = com.lumi.domain.model.LumiPersonality.entries
+                .firstOrNull { it.name.equals(prefs?.get(PERSONALITY) ?: "", true) }
+                ?: com.lumi.domain.model.LumiPersonality.GENTLE
+            val reply = runCatching {
+                conversation.checkInMessage(
+                    time = time,
+                    phase = com.lumi.domain.model.CyclePhase.UNKNOWN,
+                    alreadyCheckedInToday = false,
+                    personality = personality
+                )
+            }.getOrNull() ?: return@launch
+            speech.value = reply.text(Language.ENGLISH)
+            // A line is not something to leave on her screen: it goes by itself, and a tap puts it
+            // away sooner.
+            kotlinx.coroutines.delay(7000)
+            if (speech.value != null) hideSpeech()
+        }
+    }
+
+    private fun hideSpeech() {
+        speech.value = null
+        if (speechLift != 0) {
+            params.y += speechLift
+            speechLift = 0
+            view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
+        }
+    }
+
+    /** Lifts the window by the line's height so the robot stays where she left it. */
+    private fun liftWindowFor(height: Int) {
+        if (height <= 0 || height == speechLift) return
+        params.y += (speechLift - height)
+        speechLift = height
+        view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
     }
 
     /** Moves the bubble by a drag and keeps it on the screen rather than under the edge. */
