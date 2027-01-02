@@ -67,7 +67,7 @@ private val IconSize = 24.dp
 private val IconLabelGap = 5.dp
 private val LabelLine = 16.sp
 private val TopPad = 8.dp
-private val NotchRise = 8.dp     // the only lift the top edge takes over the active tab
+private val NotchRise = 10.dp    // the only lift the top edge takes over the active tab
 
 /**
  * The floating bar.
