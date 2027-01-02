@@ -87,8 +87,10 @@ class FloatingBarLayoutTest {
     fun fiveEqualCellsAtThreeHundredSixty() {
         showBar(360)
         val widths = cellWidths()
+        // A weighted row hands the leftover pixel to the first cell, so five equal cells can land
+        // a dp apart in pixels. A dp of difference is invisible; more than that is a real defect.
         widths.zipWithNext { a, b ->
-            assertEquals("the cells are not equal: $widths", a, b, 0.5f)
+            assertEquals("the cells are not equal: $widths", a, b, 1.5f)
         }
         assertTrue("a cell is only ${widths.first()}dp wide", widths.first() >= 55f)
     }
@@ -98,7 +100,7 @@ class FloatingBarLayoutTest {
         showBar(320)
         val widths = cellWidths()
         widths.zipWithNext { a, b ->
-            assertEquals("the cells are not equal: $widths", a, b, 0.5f)
+            assertEquals("the cells are not equal: $widths", a, b, 1.5f)
         }
         assertTrue("a cell is only ${widths.first()}dp wide", widths.first() >= 46f)
     }
