@@ -6,6 +6,11 @@ name: build
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish this build to the download page'
+        required: false
+        default: 'false'
   push:
     # The work branch builds too: main only moves when a run for that exact commit is green,
     # so the run has to happen somewhere other than main.
@@ -115,7 +120,11 @@ jobs:
             app/build/outputs/apk/release/lumi-${{ env.VERSION }}.apk.sha256
           if-no-files-found: error
 
+      # Publishing is never a side effect of a push. A build on main proves the tree compiles; it
+      # does not put a version in front of him. The site moves only when a person asks for it, by
+      # dispatching this workflow with publish=true.
       - name: Publish the download page and the APK to Cloudflare
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
