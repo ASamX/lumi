@@ -652,7 +652,27 @@ class ScreenshotTest {
                 "136-bar-care-en-light" to screen { TabShellShot("care") { HomePreview(home()) } },
                 "137-bar-care-en-dark" to screen(dark = true) {
                     TabShellShot("care") { HomePreview(home()) }
-                }
+                },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "138-bar-sel-home-en-light" to screen { TabShellShot("home") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "139-bar-sel-home-en-dark" to screen(dark = true) { TabShellShot("home") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "140-bar-sel-cycle-en-light" to screen { TabShellShot("cycle") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "141-bar-sel-cycle-en-dark" to screen(dark = true) { TabShellShot("cycle") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "142-bar-sel-nourish-en-light" to screen { TabShellShot("nourish") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "143-bar-sel-nourish-en-dark" to screen(dark = true) { TabShellShot("nourish") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "144-bar-sel-care-en-light" to screen { TabShellShot("care") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "145-bar-sel-care-en-dark" to screen(dark = true) { TabShellShot("care") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "146-bar-sel-lumi-en-light" to screen { TabShellShot("lumi") { HomePreview(home()) } },
+                // Nothing behind the capsule: each tab selected in turn, both themes.
+                "147-bar-sel-lumi-en-dark" to screen(dark = true) { TabShellShot("lumi") { HomePreview(home()) } }
             )
         )
     }

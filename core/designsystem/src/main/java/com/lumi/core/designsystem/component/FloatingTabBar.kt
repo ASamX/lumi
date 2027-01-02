@@ -208,7 +208,16 @@ fun LumiFloatingBar(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clickable(role = Role.Tab) { onSelect(tab.route) },
+                        // No indication and no interaction source: the default ripple draws a
+                        // square state layer over the whole cell, and on his phone it stayed on
+                        // the tab he was on - a lighter rectangle with square corners behind the
+                        // capsule, taller than the bar and not clipped by it. The capsule is the
+                        // feedback for a tab; nothing else is allowed to paint there.
+                        .clickable(
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Tab
+                        ) { onSelect(tab.route) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Top
                 ) {
