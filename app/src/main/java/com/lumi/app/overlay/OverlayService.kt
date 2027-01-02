@@ -76,6 +76,7 @@ class OverlayService : Service() {
     private var userMoved = false
     // What Lumi is saying right now, if anything, and how far the window was lifted to make room.
     private val speech = MutableStateFlow<String?>(null)
+    private val pressed = MutableStateFlow(false)
     private var speechLift = 0
 
     override fun onCreate() {
@@ -127,11 +128,15 @@ class OverlayService : Service() {
                 val gesture = Modifier
                     .pointerInput(Unit) {
                         detectTapGestures(
-                            // A tap asks Lumi to say something; a tap while she is talking puts the
-                            // line away. Opening the app is the long press, so a tap never takes her
-                            // out of what she was doing by accident.
-                            onTap = { if (speech.value == null) saySomething() else hideSpeech() },
-                            onLongPress = { openApp() }
+                            // One tap and the robot and her line are there together, animated. While
+                            // she is talking, a tap on the robot opens Lumi. No long press, and the
+                            // bubble itself takes no taps, so a second tap cannot be swallowed.
+                            onPress = {
+                                pressed.value = true
+                                tryAwaitRelease()
+                                pressed.value = false
+                            },
+                            onTap = { if (speech.value == null) saySomething() else openApp() }
                         )
                     }
                     .pointerInput(Unit) {
@@ -148,6 +153,7 @@ class OverlayService : Service() {
                 val outfitKey by settings.outfit.collectAsState(initial = "none")
                 LumiTheme(language = Language.ENGLISH) {
                     val line by speech.collectAsState()
+                    val held by pressed.collectAsState()
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         line?.let { said ->
                             LumiOverlaySpeech(
@@ -160,6 +166,7 @@ class OverlayService : Service() {
                         LumiOverlayBubble(
                             state = if (line != null) LumiState.GREETING else LumiState.IDLE,
                             animate = line != null,
+                            pressed = held,
                             modifier = gesture,
                             accessory = com.lumi.core.designsystem.component.robotAccessoryFor(accessoryKey),
                             palette = com.lumi.core.designsystem.component.robotPaletteFor(colourKey),

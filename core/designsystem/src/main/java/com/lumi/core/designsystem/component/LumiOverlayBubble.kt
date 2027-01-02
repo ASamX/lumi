@@ -8,7 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
 import com.lumi.domain.model.LumiState
 
@@ -26,12 +28,20 @@ fun LumiOverlayBubble(
     // True only while she has a line on screen: the robot moves when she is talking and is a still
     // frame the rest of the time, so a bubble sitting on the screen costs no animation.
     animate: Boolean = false,
+    // Pressed feedback: it has to look like something that answers a finger.
+    pressed: Boolean = false,
     accessory: RobotAccessory = RobotAccessory.NONE,
     palette: RobotPalette = RobotPalette.Default,
     outfit: RobotOutfit = RobotOutfit.NONE
 ) {
+    val press by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        label = "bubble-press"
+    )
     Surface(
-        modifier = modifier.size(64.dp),
+        modifier = modifier
+            .size(64.dp)
+            .scale(press),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.background,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
