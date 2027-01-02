@@ -48,6 +48,8 @@ fun LumiOverlaySpeech(
             }
         }
         // The tail, pointing down at the robot.
+        val fill = MaterialTheme.colorScheme.surface
+        val edge = MaterialTheme.colorScheme.surfaceVariant
         androidx.compose.foundation.Canvas(modifier = Modifier.size(18.dp, 10.dp)) {
             val tail = androidx.compose.ui.graphics.Path().apply {
                 moveTo(0f, 0f)
@@ -55,10 +57,10 @@ fun LumiOverlaySpeech(
                 lineTo(size.width / 2f, size.height)
                 close()
             }
-            drawPath(tail, color = MaterialTheme.colorScheme.surface)
+            drawPath(tail, color = fill)
             drawPath(
                 tail,
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = edge,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f)
             )
         }
