@@ -170,10 +170,12 @@ fun LumiFloatingBar(
             // in daylight there is none at all. It sits low and to the left, behind the bar, so
             // only the spill shows.
             if (night) {
-                // Anchored to the box's own bottom-left corner, which is below the bar rather than
-                // under any tab: a glow that sat under a column read as that tab being lit.
-                val glowCentre = Offset(-size.width * 0.04f, size.height * 1.02f)
-                val glowRadius = minOf(size.width, size.height) * 0.72f
+                // Anchored on the box's own bottom-left corner, which is below the bar rather than
+                // under any tab: a glow that sat under a column read as that tab being lit. The
+                // centre sits exactly on the corner so the canvas clip cuts it along the gradient's
+                // own axis, which leaves no straight seam where it is cut.
+                val glowCentre = Offset(0f, size.height)
+                val glowRadius = minOf(size.width, size.height) * 0.62f
                 drawCircle(
                     // Colour stops as pairs: this Compose version's radialGradient takes either
                     // colours or stops, not both, and the falloff needs the stops.
