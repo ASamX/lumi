@@ -143,17 +143,7 @@ class FirebaseAuthRepository @Inject constructor(
         } catch (e: com.google.firebase.FirebaseNetworkException) {
             throw AuthException(AuthError.NETWORK, e)
         } catch (e: com.google.firebase.auth.FirebaseAuthException) {
-            // Firebase reports codes like ERROR_REQUIRES_RECENT_LOGIN, upper case with
-            // underscores. Comparing them against "requires-recent-login" never matched, so a
-            // delete that needed a fresh sign-in was reported as an unknown failure and could
-            // never complete. The code is normalised first.
-            val code = e.errorCode.orEmpty().lowercase().replace('_', '-')
-            throw when {
-                code.contains("too-many-requests") -> AuthException(AuthError.TOO_MANY_ATTEMPTS, e)
-                code.contains("requires-recent-login") -> AuthException(AuthError.REAUTH_REQUIRED, e)
-                code.contains("email") -> AuthException(AuthError.INVALID_EMAIL, e)
-                else -> AuthException(AuthError.UNKNOWN, e)
-            }
+            throw AuthException(authErrorFor(e.errorCode), e)
         }
     }
 
@@ -163,4 +153,22 @@ class FirebaseAuthRepository @Inject constructor(
         displayName = displayName,
         emailVerified = isEmailVerified
     )
+}
+
+/**
+ * The app's own error for a Firebase auth code.
+ *
+ * Firebase reports codes like ERROR_REQUIRES_RECENT_LOGIN: upper case, with underscores. They used
+ * to be compared against "requires-recent-login", which never matched, so a delete that needed a
+ * fresh sign-in was reported as an unknown failure and could never finish. The code is normalised
+ * before it is matched, and this is a plain function so the mapping can be tested without Firebase.
+ */
+fun authErrorFor(code: String?): AuthError {
+    val normalised = code.orEmpty().lowercase().replace('_', '-')
+    return when {
+        normalised.contains("too-many-requests") -> AuthError.TOO_MANY_ATTEMPTS
+        normalised.contains("requires-recent-login") -> AuthError.REAUTH_REQUIRED
+        normalised.contains("email") -> AuthError.INVALID_EMAIL
+        else -> AuthError.UNKNOWN
+    }
 }
