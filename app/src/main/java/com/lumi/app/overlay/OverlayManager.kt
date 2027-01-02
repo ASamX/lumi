@@ -35,8 +35,13 @@ class OverlayManager @Inject constructor(
 
     suspend fun refresh() {
         // A launch that follows a crash does not start the bubble: if the overlay is what died,
-        // starting it again would keep the app shut.
-        if (com.lumi.app.CrashLog.previousLaunchCrashed(context)) {
+        // starting it again would keep the app shut. The check reads a file, so it runs off the
+        // main thread: this is called on every resume, and a disk read there is felt as a stutter
+        // when she comes back to the app.
+        val crashedLastLaunch = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.lumi.app.CrashLog.previousLaunchCrashed(context)
+        }
+        if (crashedLastLaunch) {
             runCatching { context.stopService(Intent(context, OverlayService::class.java)) }
             return
         }

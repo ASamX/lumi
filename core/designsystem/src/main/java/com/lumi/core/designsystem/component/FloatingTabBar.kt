@@ -60,8 +60,8 @@ data class FloatingTab(
 
 private val MinPill = 68.dp      // the bar's own height at a normal font scale
 private val MaxPill = 80.dp      // it is allowed to grow with large text, and no further
-private val SideMargin = 16.dp
-private val InnerPad = 20.dp     // keeps every tab clear of the bar's rounded ends
+private val SideMargin = 10.dp  // the bar itself is wider now, so the five tabs spread further
+private val InnerPad = 12.dp     // he asked for the tabs spread wider; this is what was holding them in
 private val BarPad = 6.dp        // between the bar's edge and the capsule
 private val CapsuleVpad = 6.dp   // inside the capsule, above the icon and under the word
 private val OutlineWidth = 1.dp      // a hairline, the weight of a card divider
@@ -173,7 +173,7 @@ fun LumiFloatingBar(
             // moves. Its width follows the cell so the word stays inside it on a narrow phone.
             val capsuleTop = BarPad.toPx()
             val capsuleBottom = bottom - BarPad.toPx()
-            val capsuleHalf = (itemWidth - 6.dp.toPx()).coerceAtMost(76.dp.toPx())
+            val capsuleHalf = (itemWidth - 6.dp.toPx()).coerceAtMost(84.dp.toPx())
                 .coerceAtLeast(40.dp.toPx()) / 2f
             val capsule = Path().apply {
                 addRoundRect(
