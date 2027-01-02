@@ -10,6 +10,8 @@ import android.graphics.PixelFormat
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
+import android.graphics.Rect
+import android.os.Build
 import android.view.WindowManager
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,6 +58,8 @@ class OverlayService : Service() {
     private var view: ComposeView? = null
     private var owner: OverlayLifecycleOwner? = null
     private lateinit var params: WindowManager.LayoutParams
+    // Once she has dragged it, the stored position stops being the authority for this run.
+    private var userMoved = false
 
     override fun onCreate() {
         super.onCreate()
@@ -100,6 +104,29 @@ class OverlayService : Service() {
             setViewTreeLifecycleOwner(lifecycleOwner)
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
+                // Touch is handled inside Compose. A listener on the ComposeView itself never sees
+                // the events: the Compose child takes them first, which is why the bubble could not
+                // be dragged and a tap did nothing.
+                val gesture = Modifier
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { openApp() },
+                            onLongPress = {
+                                scope.launch {
+                                    settings.hideForToday(LocalDate.now())
+                                    stopSelf()
+                                }
+                            }
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragEnd = { scope.launch { settings.setPosition(params.x, params.y) } }
+                        ) { change, drag ->
+                            change.consume()
+                            moveBubbleBy(drag.x, drag.y)
+                        }
+                    }
                 // The bubble is the same Lumi: her colour of choice is hers, and so is the extra.
                 val accessoryKey by settings.accessory.collectAsState(initial = "none")
                 val colourKey by settings.colour.collectAsState(initial = "default")
@@ -107,13 +134,13 @@ class OverlayService : Service() {
                 LumiTheme(language = Language.ENGLISH) {
                     LumiOverlayBubble(
                         state = LumiState.IDLE,
+                        modifier = gesture,
                         accessory = com.lumi.core.designsystem.component.robotAccessoryFor(accessoryKey),
                         palette = com.lumi.core.designsystem.component.robotPaletteFor(colourKey),
                         outfit = com.lumi.core.designsystem.component.robotOutfitFor(outfitKey)
                     )
                 }
             }
-            setOnTouchListener(makeTouchListener())
         }
         view = compose
         runCatching { windowManager.addView(compose, params) }
@@ -121,7 +148,7 @@ class OverlayService : Service() {
         // Restore where she last put it.
         scope.launch {
             settings.state.collect { state ->
-                if (state.x != params.x || state.y != params.y) {
+                if (!userMoved && (state.x != params.x || state.y != params.y)) {
                     params.x = state.x
                     params.y = state.y
                     view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
@@ -130,52 +157,28 @@ class OverlayService : Service() {
         }
     }
 
-    private fun makeTouchListener(): android.view.View.OnTouchListener {
-        var downX = 0f
-        var downY = 0f
-        var startX = 0
-        var startY = 0
-        var dragging = false
-        var downAt = 0L
-        return android.view.View.OnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    startX = params.x
-                    startY = params.y
-                    dragging = false
-                    downAt = System.currentTimeMillis()
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    if (abs(dx) > 12 || abs(dy) > 12) dragging = true
-                    if (dragging) {
-                        params.x = startX + dx.roundToInt()
-                        params.y = startY + dy.roundToInt()
-                        view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    if (dragging) {
-                        scope.launch { settings.setPosition(params.x, params.y) }
-                    } else if (System.currentTimeMillis() - downAt > 600) {
-                        // A long press puts her away for the rest of today.
-                        scope.launch {
-                            settings.hideForToday(LocalDate.now())
-                            stopSelf()
-                        }
-                    } else {
-                        openApp()
-                    }
-                    true
-                }
-                else -> false
-            }
+    /** Moves the bubble by a drag and keeps it on the screen rather than under the edge. */
+    private fun moveBubbleBy(dx: Float, dy: Float) {
+        userMoved = true
+        params.x += dx.roundToInt()
+        params.y += dy.roundToInt()
+        clampIntoWindow()
+        view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
+    }
+
+    /** Never lets her park the bubble where the system's edge gesture would swallow it. */
+    private fun clampIntoWindow() {
+        val bounds = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowManager.currentWindowMetrics.bounds
+        } else {
+            @Suppress("DEPRECATION")
+            Rect(0, 0, resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
         }
+        val width = view?.width ?: 0
+        val height = view?.height ?: 0
+        val margin = (8 * resources.displayMetrics.density).roundToInt()
+        params.x = params.x.coerceIn(margin, (bounds.width() - width - margin).coerceAtLeast(margin))
+        params.y = params.y.coerceIn(margin, (bounds.height() - height - margin).coerceAtLeast(margin))
     }
 
     private fun openApp() {

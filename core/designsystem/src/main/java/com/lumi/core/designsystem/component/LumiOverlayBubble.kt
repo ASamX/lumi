@@ -13,8 +13,11 @@ import androidx.compose.ui.unit.dp
 import com.lumi.domain.model.LumiState
 
 /**
- * The robot as she appears outside the app: a small round bubble with the same character the
- * app draws, frozen in a still frame so a bubble sitting on the screen costs no animation.
+ * The robot as she appears outside the app.
+ *
+ * The robot is the thing that reads, not the circle: she fills most of the bubble, on the app's own
+ * background colour, drawn from the same character the app and the tab bar use so the three never
+ * drift apart. It is a still frame, so a bubble sitting on the screen costs no animation.
  */
 @Composable
 fun LumiOverlayBubble(
@@ -25,15 +28,15 @@ fun LumiOverlayBubble(
     outfit: RobotOutfit = RobotOutfit.NONE
 ) {
     Surface(
-        modifier = modifier.size(72.dp),
+        modifier = modifier.size(64.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.background,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
-        shadowElevation = 8.dp,
+        shadowElevation = 6.dp,
         tonalElevation = 0.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
-            LumiRobot(state = state, size = 62.dp, still = true, palette = palette, accessory = accessory, outfit = outfit)
+            LumiRobot(state = state, size = 58.dp, still = true, palette = palette, accessory = accessory, outfit = outfit)
         }
     }
 }

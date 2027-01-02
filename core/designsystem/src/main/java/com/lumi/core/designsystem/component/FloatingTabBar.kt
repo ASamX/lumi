@@ -51,7 +51,10 @@ data class FloatingTab(
     val route: String,
     val icon: ImageVector,
     val label: String,
-    val iconSize: Dp = 24.dp
+    val iconSize: Dp = 24.dp,
+    // Lumi's tab draws the app's own robot rather than a stock glyph, so the tab and the bubble
+    // outside the app are the same character.
+    val robot: Boolean = false
 )
 
 private val MinPill = 62.dp      // the bar's own height at a normal font scale
@@ -192,12 +195,20 @@ fun LumiFloatingBar(
                     verticalArrangement = Arrangement.Top
                 ) {
                     Spacer(Modifier.height(TopPad))
-                    Icon(
-                        imageVector = tab.icon,
-                        contentDescription = tab.label,
-                        tint = tint,
-                        modifier = Modifier.height(tab.iconSize)
-                    )
+                    if (tab.robot) {
+                        LumiRobot(
+                            state = com.lumi.domain.model.LumiState.IDLE,
+                            size = tab.iconSize,
+                            still = true
+                        )
+                    } else {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.height(tab.iconSize)
+                        )
+                    }
                     Spacer(Modifier.height(IconLabelGap))
                     Text(
                         text = tab.label,

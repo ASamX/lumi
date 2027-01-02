@@ -329,7 +329,8 @@ fun LumiNavigationBar(
         com.lumi.core.designsystem.component.FloatingTab(
             route = tab.route,
             icon = tab.icon,
-            iconSize = if (tab == Tab.LUMI) 20.dp else 24.dp,
+            iconSize = 24.dp,
+            robot = tab == Tab.LUMI,
             label = when (tab) {
                 Tab.HOME -> strings.tabHome
                 Tab.CYCLE -> strings.tabCycle
