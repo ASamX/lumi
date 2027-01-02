@@ -643,6 +643,15 @@ class ScreenshotTest {
                     ) {
                         TabShellShot("care") { com.lumi.features.care.CareBody(Language.ARABIC) }
                     }
+                },
+                // The two glyphs that were redrawn, on the tab that shows them, in both themes.
+                "134-bar-nourish-en-light" to screen { TabShellShot("nourish") { HomePreview(home()) } },
+                "135-bar-nourish-en-dark" to screen(dark = true) {
+                    TabShellShot("nourish") { HomePreview(home()) }
+                },
+                "136-bar-care-en-light" to screen { TabShellShot("care") { HomePreview(home()) } },
+                "137-bar-care-en-dark" to screen(dark = true) {
+                    TabShellShot("care") { HomePreview(home()) }
                 }
             )
         )
