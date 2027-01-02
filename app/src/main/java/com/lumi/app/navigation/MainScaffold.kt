@@ -1,17 +1,6 @@
 package com.lumi.app.navigation
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalCafe
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -75,11 +64,11 @@ private enum class Tab(
     /** The filled silhouette the tab shows while it is the one she is on. */
     val activeIcon: ImageVector
 ) {
-    HOME("home", Icons.Outlined.Home, Icons.Filled.Home),
-    CYCLE("cycle", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
-    NOURISH("nourish", Icons.Outlined.LocalCafe, Icons.Filled.LocalCafe),
-    CARE("care", Icons.Outlined.Spa, Icons.Filled.Spa),
-    LUMI("lumi", Icons.Outlined.SmartToy, Icons.Filled.SmartToy)
+    HOME("home", com.lumi.core.designsystem.component.TabHomeOutline, com.lumi.core.designsystem.component.TabHomeFilled),
+    CYCLE("cycle", com.lumi.core.designsystem.component.TabCycleOutline, com.lumi.core.designsystem.component.TabCycleFilled),
+    NOURISH("nourish", com.lumi.core.designsystem.component.TabNourishOutline, com.lumi.core.designsystem.component.TabNourishFilled),
+    CARE("care", com.lumi.core.designsystem.component.TabCareOutline, com.lumi.core.designsystem.component.TabCareFilled),
+    LUMI("lumi", com.lumi.core.designsystem.component.TabLumiOutline, com.lumi.core.designsystem.component.TabLumiFilled)
 }
 
 /** The tabs the app knows about, so a saved route can be checked before it is used. */
