@@ -66,6 +66,11 @@ class PreferencesDataSource @Inject constructor(
         val OVERLAY_X = intPreferencesKey("overlay_x")
         val OVERLAY_Y = intPreferencesKey("overlay_y")
         val OVERLAY_HIDDEN_ON = stringPreferencesKey("overlay_hidden_on")
+
+        // Which day the bubble last asked, and which of the day's slots it has already used, so it
+        // asks once per slot and never twice for the same one.
+        val OVERLAY_ASKED_ON = stringPreferencesKey("overlay_asked_on")
+        val OVERLAY_ASKED_SLOTS = stringPreferencesKey("overlay_asked_slots")
         val CHECK_IN_ENABLED = booleanPreferencesKey("check_in_enabled")
         val CHECK_IN_SLOTS = stringSetPreferencesKey("check_in_slots")
         val QUIET_START = intPreferencesKey("quiet_start")

@@ -1,6 +1,8 @@
 package com.lumi.app.overlay
 
 import com.lumi.data.local.prefs.PreferencesDataSource
+import com.lumi.data.local.prefs.PreferencesDataSource.Companion.OVERLAY_ASKED_ON
+import com.lumi.data.local.prefs.PreferencesDataSource.Companion.OVERLAY_ASKED_SLOTS
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.OVERLAY_ENABLED
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.OVERLAY_HIDDEN_ON
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.OVERLAY_X
@@ -9,6 +11,7 @@ import com.lumi.data.local.prefs.PreferencesDataSource.Companion.ROBOT_ACCESSORY
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.ROBOT_COLOR
 import com.lumi.data.local.prefs.PreferencesDataSource.Companion.ROBOT_OUTFIT
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
@@ -55,6 +58,22 @@ class OverlaySettings @Inject constructor(
         preferences.edit { prefs ->
             prefs[OVERLAY_X] = x
             prefs[OVERLAY_Y] = y
+        }
+    }
+
+    /** The slots already used today, empty on a new day. */
+    suspend fun askedSlots(today: LocalDate): Set<String> {
+        val prefs = preferences.data.first()
+        if (prefs[OVERLAY_ASKED_ON] != today.toString()) return emptySet()
+        return prefs[OVERLAY_ASKED_SLOTS]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+    }
+
+    /** Records that this slot has asked, so the same one never asks twice. */
+    suspend fun markAsked(today: LocalDate, slot: String) {
+        val used = askedSlots(today) + slot
+        preferences.edit { prefs ->
+            prefs[OVERLAY_ASKED_ON] = today.toString()
+            prefs[OVERLAY_ASKED_SLOTS] = used.joinToString(",")
         }
     }
 

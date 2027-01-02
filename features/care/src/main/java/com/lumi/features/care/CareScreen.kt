@@ -115,11 +115,18 @@ private val sections = listOf(
 /** The screen speaks whichever language the app is in. */
 @HiltViewModel
 class CareViewModel @Inject constructor(
-    preferences: PreferencesRepository
+    preferences: PreferencesRepository,
+    getCycleEstimate: com.lumi.domain.usecase.GetCycleEstimateUseCase
 ) : ViewModel() {
     val language: StateFlow<Language> = preferences.observe()
         .map { it.language }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Language.ARABIC)
+
+    // Care used to look the same on every day of the month. On a period day it says so, in the
+    // same voice as the rest of the app, before it offers anything.
+    val periodDay: StateFlow<Boolean> = getCycleEstimate()
+        .map { it.phase == com.lumi.domain.model.CyclePhase.MENSTRUAL }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 }
 
 @Composable
@@ -129,14 +136,21 @@ fun CareScreen(
     viewModel: CareViewModel = hiltViewModel()
 ) {
     val language by viewModel.language.collectAsStateWithLifecycle()
-    CareBody(language = language, onOpenSection = onOpenSection, modifier = modifier)
+    val periodDay by viewModel.periodDay.collectAsStateWithLifecycle()
+    CareBody(
+        language = language,
+        onOpenSection = onOpenSection,
+        modifier = modifier,
+        periodDay = periodDay
+    )
 }
 
 @Composable
 fun CareBody(
     language: Language,
     onOpenSection: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    periodDay: Boolean = false
 ) {
     val arabic = language == Language.ARABIC
     Column(
@@ -161,6 +175,28 @@ fun CareBody(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (periodDay) {
+            LumiCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Text(
+                        text = if (arabic) "يوم دورة" else "A period day",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (arabic) {
+                            "النهاردة مش يوم عادي، ومش لازم تعملي كل حاجة. اللي تحت ده لو حبيتي."
+                        } else {
+                            "Today is not a usual day, and nothing here has to be done. What is below is here if you want it."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(2.dp))
         sections.forEach { section ->
             LumiCard(

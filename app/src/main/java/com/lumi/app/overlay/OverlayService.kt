@@ -71,6 +71,9 @@ class OverlayService : Service() {
     @Inject
     lateinit var preferences: com.lumi.data.local.prefs.PreferencesDataSource
 
+    @Inject
+    lateinit var getCycleEstimate: com.lumi.domain.usecase.GetCycleEstimateUseCase
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var windowManager: WindowManager
     private var view: ComposeView? = null
@@ -82,6 +85,7 @@ class OverlayService : Service() {
     private val speech = MutableStateFlow<String?>(null)
     private val pressed = MutableStateFlow(false)
     private var speechLift = 0
+    private var attached = false
 
     override fun onCreate() {
         super.onCreate()
@@ -90,7 +94,8 @@ class OverlayService : Service() {
         val built = runCatching {
             startForeground(NOTIFICATION_ID, buildNotification())
             windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            showBubble()
+            prepareBubble()
+            scope.launch { askOnPeriodDays() }
         }
         if (built.isFailure) {
             android.util.Log.e("LumiOverlay", "the bubble could not start", built.exceptionOrNull())
@@ -102,7 +107,92 @@ class OverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun showBubble() {
+    /**
+     * The bubble is not a permanent thing on her screen. On a period day the service puts the robot
+     * and its question up once in each of the day's four slots and takes them away again; on any
+     * other day nothing is ever shown, and between appearances there is nothing to see or drag.
+     */
+    private suspend fun askOnPeriodDays() {
+        while (true) {
+            runCatching { askIfDue() }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+
+    private suspend fun askIfDue() {
+        val now = java.time.LocalTime.now()
+        val today = LocalDate.now()
+        // Waking hours only. Anything that would land in the night waits for the morning slot.
+        if (now.hour < WAKE_HOUR || now.hour >= SLEEP_HOUR) {
+            hideBubble()
+            return
+        }
+        val slot = slotFor(now.hour) ?: return
+        if (slot in settings.askedSlots(today)) return
+        val phase = runCatching { getCycleEstimate().first().phase }
+            .getOrDefault(com.lumi.domain.model.CyclePhase.UNKNOWN)
+        // Outside the period there is no bubble at all.
+        if (phase != com.lumi.domain.model.CyclePhase.MENSTRUAL) {
+            hideBubble()
+            return
+        }
+        showForSlot(slot, today)
+    }
+
+    /** Morning, midday, afternoon, evening: four slots, one appearance each. */
+    private fun slotFor(hour: Int): String? = when (hour) {
+        in 8..11 -> "morning"
+        in 12..14 -> "midday"
+        in 15..17 -> "afternoon"
+        in 18..21 -> "evening"
+        else -> null
+    }
+
+    private suspend fun showForSlot(slot: String, today: LocalDate) {
+        if (attached) return
+        val prefs = runCatching { preferences.data.first() }.getOrNull()
+        val personality = com.lumi.domain.model.LumiPersonality.entries
+            .firstOrNull { it.name.equals(prefs?.get(PERSONALITY) ?: "", true) }
+            ?: com.lumi.domain.model.LumiPersonality.GENTLE
+        val time = when (slot) {
+            "morning" -> com.lumi.domain.model.CheckInTime.MORNING
+            "midday", "afternoon" -> com.lumi.domain.model.CheckInTime.AFTERNOON
+            else -> com.lumi.domain.model.CheckInTime.EVENING
+        }
+        val reply = runCatching {
+            conversation.checkInMessage(
+                time = time,
+                phase = com.lumi.domain.model.CyclePhase.MENSTRUAL,
+                alreadyCheckedInToday = false,
+                personality = personality
+            )
+        }.getOrNull() ?: return
+        speech.value = reply.text(Language.ENGLISH)
+        runCatching { windowManager.addView(view, params) }
+        attached = true
+        settings.markAsked(today, slot)
+        // It sits for a while and then goes, whether or not she touched it.
+        scope.launch {
+            kotlinx.coroutines.delay(SHOW_FOR_MS)
+            hideBubble()
+        }
+    }
+
+    private fun hideBubble() {
+        if (!attached) {
+            speech.value = null
+            return
+        }
+        runCatching { windowManager.removeView(view) }
+        attached = false
+        speech.value = null
+        if (speechLift != 0) {
+            params.y += speechLift
+            speechLift = 0
+        }
+    }
+
+    private fun prepareBubble() {
         val current = settings.state
         val startX = 24
         val startY = 400
@@ -140,7 +230,11 @@ class OverlayService : Service() {
                                 tryAwaitRelease()
                                 pressed.value = false
                             },
-                            onTap = { if (speech.value == null) saySomething() else openApp() }
+                            // The robot and its line are up together; touching either opens Lumi.
+                            onTap = {
+                                openApp()
+                                hideBubble()
+                            }
                         )
                     }
                     .pointerInput(Unit) {
@@ -162,9 +256,14 @@ class OverlayService : Service() {
                         line?.let { said ->
                             LumiOverlaySpeech(
                                 text = said,
-                                modifier = Modifier.onSizeChanged { size ->
-                                    liftWindowFor(size.height)
-                                }
+                                modifier = Modifier
+                                    .pointerInput(Unit) {
+                                        detectTapGestures {
+                                            openApp()
+                                            hideBubble()
+                                        }
+                                    }
+                                    .onSizeChanged { size -> liftWindowFor(size.height) }
                             )
                         }
                         LumiOverlayBubble(
@@ -181,7 +280,6 @@ class OverlayService : Service() {
             }
         }
         view = compose
-        runCatching { windowManager.addView(compose, params) }
 
         // Restore where she last put it.
         scope.launch {
@@ -193,55 +291,6 @@ class OverlayService : Service() {
                 }
             }
         }
-    }
-
-    /**
-     * Lumi's own line, from the same engine the app uses, chosen for the time of day. The window is
-     * lifted by the height of the line so the robot does not move when she starts talking.
-     */
-    private fun saySomething() {
-        scope.launch {
-            val prefs = runCatching { preferences.data.first() }.getOrNull()
-            val hour = java.time.LocalTime.now().hour
-            val time = when {
-                hour < 12 -> com.lumi.domain.model.CheckInTime.MORNING
-                hour < 18 -> com.lumi.domain.model.CheckInTime.AFTERNOON
-                else -> com.lumi.domain.model.CheckInTime.EVENING
-            }
-            val personality = com.lumi.domain.model.LumiPersonality.entries
-                .firstOrNull { it.name.equals(prefs?.get(PERSONALITY) ?: "", true) }
-                ?: com.lumi.domain.model.LumiPersonality.GENTLE
-            val reply = runCatching {
-                conversation.checkInMessage(
-                    time = time,
-                    phase = com.lumi.domain.model.CyclePhase.UNKNOWN,
-                    alreadyCheckedInToday = false,
-                    personality = personality
-                )
-            }.getOrNull() ?: return@launch
-            speech.value = reply.text(Language.ENGLISH)
-            // A line is not something to leave on her screen: it goes by itself, and a tap puts it
-            // away sooner.
-            kotlinx.coroutines.delay(7000)
-            if (speech.value != null) hideSpeech()
-        }
-    }
-
-    private fun hideSpeech() {
-        speech.value = null
-        if (speechLift != 0) {
-            params.y += speechLift
-            speechLift = 0
-            view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
-        }
-    }
-
-    /** Lifts the window by the line's height so the robot stays where she left it. */
-    private fun liftWindowFor(height: Int) {
-        if (height <= 0 || height == speechLift) return
-        params.y += (speechLift - height)
-        speechLift = height
-        view?.let { runCatching { windowManager.updateViewLayout(it, params) } }
     }
 
     /** Moves the bubble by a drag and keeps it on the screen rather than under the edge. */
@@ -324,5 +373,8 @@ class OverlayService : Service() {
     private companion object {
         const val CHANNEL_ID = "lumi_overlay"
         const val NOTIFICATION_ID = 42
+        const val WAKE_HOUR = 8
+        const val SLEEP_HOUR = 22
+        const val SHOW_FOR_MS = 45_000L
     }
 }
