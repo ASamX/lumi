@@ -64,6 +64,9 @@ enum class ReplyMoment {
     QUIET_AFTER_SAD,
     BACK_AFTER_DAYS,
     GOODNIGHT,
+    GREETING,
+    SURPRISE,
+    CANNOT,
 }
 
 /**
@@ -412,8 +415,8 @@ object ReplyBank {
                 shape = LineShape.ASK
             ),
             BankLine(
-                en = "No topic needed. We're just chatting.",
-                ar = "مش لازم موضوع. إحنا بنرغي وخلاص.",
+                en = "Tell me what's on your mind, even if it's nothing much.",
+                ar = "قوليلي إيه اللي في دماغك، ولو حاجة بسيطة.",
                 shape = LineShape.SPACE
             ),
             BankLine(
@@ -447,8 +450,8 @@ object ReplyBank {
                 shape = LineShape.CHOICE
             ),
             BankLine(
-                en = "We can start on something and drop it and move on. Nothing has to be finished.",
-                ar = "ممكن نبدأ في موضوع ونسيبه ونروح لغيره عادي. مش لازم نخلص لحاجة.",
+                en = "Take your time. I'm not going anywhere.",
+                ar = "خدي وقتك. أنا مش ماشية.",
                 shape = LineShape.SPACE
             ),
             BankLine(
@@ -756,6 +759,112 @@ object ReplyBank {
                 en = "I won't guess. Tell me when you want, and I'm here.",
                 ar = "مش هخمّن. قوليلي لما تحبي، وأنا هنا.",
                 shape = LineShape.CLOSE
+            ),
+        ),
+        ReplyMoment.GREETING to listOf(
+            BankLine(
+                en = "Hi. I'm here, and I'm glad you said hello.",
+                ar = "أهلاً بيكي. أنا هنا، ومبسوطة إنك سلّمتي.",
+                shape = LineShape.LISTEN
+            ),
+            BankLine(
+                en = "Hello. Good to see you.",
+                ar = "أهلاً بيكي. منوّرة.",
+                shape = LineShape.CLOSE
+            ),
+            BankLine(
+                en = "Hey. Sit a minute if you want to.",
+                ar = "أهلاً. اقعدي شوية لو حابة.",
+                shape = LineShape.SMALL_STEP
+            ),
+            BankLine(
+                en = "Hi. Nothing is needed from you. I just wanted to say hello back.",
+                ar = "أهلاً. مش مطلوب منك حاجة، بس بردّ عليكي السلام.",
+                shape = LineShape.SPACE
+            ),
+            BankLine(
+                en = "Hello you. How is today sitting with you so far?",
+                ar = "أهلاً بيكي. النهاردة عامل معاكي إيه لحد دلوقتي؟",
+                shape = LineShape.ASK
+            ),
+            BankLine(
+                en = "Hi. I'm right here.",
+                ar = "أهلاً. أنا هنا معاكي.",
+                shape = LineShape.OBSERVE
+            ),
+            BankLine(
+                en = "Morning. I hope the start of the day was gentle on you.",
+                ar = "صباح الخير. يا رب أول اليوم يكون كان هادي عليكي.",
+                shape = LineShape.SIGNATURE
+            ),
+        ),
+        ReplyMoment.SURPRISE to listOf(
+            BankLine(
+                en = "Alright, here's one: sea otters hold hands while they sleep so they don't drift apart.",
+                ar = "طيب، خدي دي: ثعالب البحر بتمسك إيد بعض وهي نايمة عشان مايبعدوش عن بعض.",
+                shape = LineShape.SUBJECT_CHANGE
+            ),
+            BankLine(
+                en = "Here's a small one: honey doesn't spoil. A jar left for thousands of years is still edible.",
+                ar = "حاجة صغيرة: العسل ما بيفسدش. برطمان قعد آلاف السنين لسه يتاكل.",
+                shape = LineShape.OBSERVE
+            ),
+            BankLine(
+                en = "A tiny one: the smell of rain has a name. Petrichor.",
+                ar = "حاجة صغيرة: لريحة المطر اسم. اسمه بيترايكور.",
+                shape = LineShape.SUBJECT_CHANGE
+            ),
+            BankLine(
+                en = "Okay: right now, somewhere, a cat is asleep in a patch of sun. That's the surprise.",
+                ar = "طيب: في قطة دلوقتي نايمة في حتة شمس. دي المفاجأة.",
+                shape = LineShape.SPACE
+            ),
+            BankLine(
+                en = "Here: somewhere in the world there is a tree older than every building you have been inside.",
+                ar = "خدي دي: في شجرة في الدنيا أقدم من كل مباني دخلتيها.",
+                shape = LineShape.OBSERVE
+            ),
+            BankLine(
+                en = "Your surprise: a fact I like. An octopus has three hearts.",
+                ar = "مفاجأتك: معلومة بحبها. الأخطبوط عنده تلات قلوب.",
+                shape = LineShape.SUBJECT_CHANGE
+            ),
+            BankLine(
+                en = "Here's one to keep: the word for a group of flamingos is a flamboyance.",
+                ar = "خدي دي: اسم مجموعة الفلامنجو في الإنجليزي معناه البهجة.",
+                shape = LineShape.SMALL_STEP
+            ),
+        ),
+        ReplyMoment.CANNOT to listOf(
+            BankLine(
+                en = "I can't play music or open anything outside here. I can stay with you while you do it.",
+                ar = "مش بقدر أشغّل أغاني ولا أفتح حاجة برة هنا. أقدر أكون معاكي وإنتي بتعمليها.",
+                shape = LineShape.OBSERVE
+            ),
+            BankLine(
+                en = "That one isn't something I can do. Keeping you company I can do.",
+                ar = "دي حاجة مش بقدر أعملها. إنما أسليكي، ده أقدر عليه.",
+                shape = LineShape.SPACE
+            ),
+            BankLine(
+                en = "I can't send messages or make calls. If you want, we can work out what you'd say.",
+                ar = "مش بقدر أبعت رسايل ولا أعمل مكالمات. لو حابة، نفكر مع بعض تقولي إيه.",
+                shape = LineShape.SMALL_STEP
+            ),
+            BankLine(
+                en = "I can't order or book anything for you. Tell me what you need and I'll help you plan it.",
+                ar = "مش بقدر أطلب ولا أحجز حاجة. قوليلي محتاجة إيه وأنا أساعدك ترتبيها.",
+                shape = LineShape.SMALL_STEP
+            ),
+            BankLine(
+                en = "I don't have that here, and I won't pretend I did it.",
+                ar = "مفيش عندي كده، ومش هقول إني عملته وأنا معملتوش.",
+                shape = LineShape.CLOSE
+            ),
+            BankLine(
+                en = "Not something I can do. I'd rather say so than pretend.",
+                ar = "مش من حاجاتي، وأحب أقولها بصراحة بدل ما أهيّئ لك.",
+                shape = LineShape.OBSERVE
             ),
         ),
         ReplyMoment.GOODBYE_DAY to listOf(

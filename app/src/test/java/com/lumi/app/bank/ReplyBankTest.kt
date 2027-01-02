@@ -110,6 +110,62 @@ class ReplyBankTest {
     }
 
     @Test
+    fun aGreetingIsAnsweredAsAGreeting() {
+        // He said hello and got "No topic needed. We're just chatting", which is the app
+        // explaining itself rather than a person answering. A greeting is recognised now.
+        listOf("Hello", "Hi", "hey", "أهلاً", "السلام عليكم").forEach { input ->
+            assertEquals("'$input' was not read as a greeting", ReplyMoment.GREETING, engine.momentOf(input))
+        }
+        // A greeting carrying a feeling is still answered as the feeling.
+        assertEquals(ReplyMoment.SAD, engine.momentOf("hi, I'm sad"))
+        assertEquals(ReplyMoment.SAD, engine.momentOf("hello, I feel low today"))
+    }
+
+    @Test
+    fun aSurpriseIsGivenRatherThanHandedBack() {
+        listOf("Give me a little surprise", "surprise me", "مفاجأة").forEach { input ->
+            assertEquals("'$input' was not read as a request for a surprise", ReplyMoment.SURPRISE, engine.momentOf(input))
+        }
+        val surprise = ReplyBank.lines(ReplyMoment.SURPRISE).map { it.en }.toSet()
+        // Nothing in the surprise pool tells her to go and do something; Lumi gives her something.
+        surprise.forEach { line ->
+            assertTrue("'$line' hands the job back to her", !line.lowercase().startsWith("put on"))
+        }
+    }
+
+    @Test
+    fun aRequestSheCannotDoIsSaidPlainly() {
+        listOf("play me a song", "send a message to my sister", "book me a taxi").forEach { input ->
+            assertEquals("'$input' was not recognised as a request to act", ReplyMoment.CANNOT, engine.momentOf(input))
+        }
+        assertTrue(ReplyBank.lines(ReplyMoment.CANNOT).size >= 6)
+    }
+
+    @Test
+    fun noLineExplainsTheApp() {
+        // The bank is Lumi talking, not the app describing itself.
+        val forbidden = listOf(
+            "no topic", "just chatting", "this app", "the app ", "as an ai", "i am designed",
+            "i'm designed", "i can help you with", "in the settings", "this feature", "the feature",
+            "i am a language model", "i'm a language model"
+        )
+        ReplyBank.moments().forEach { moment ->
+            ReplyBank.lines(moment).forEach { line ->
+                forbidden.forEach { phrase ->
+                    assertTrue(
+                        "$moment says '$phrase': ${line.en}",
+                        !line.en.lowercase().contains(phrase)
+                    )
+                    assertTrue(
+                        "$moment says '$phrase' in Arabic: ${line.ar}",
+                        !line.ar.contains(phrase)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun anAnswerIsAlwaysALineFromTheBank() {
         val everything = ReplyBank.moments().flatMap { ReplyBank.lines(it) }.map { it.ar }.toSet()
         listOf("hello", "?", "مش عارفة", "asdkjhasd").forEach { input ->

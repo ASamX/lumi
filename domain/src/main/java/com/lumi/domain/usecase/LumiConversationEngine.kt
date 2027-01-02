@@ -129,7 +129,8 @@ class LumiConversationEngine @Inject constructor() {
 
     private fun stateFor(moment: ReplyMoment): LumiState = when (moment) {
         ReplyMoment.DRINK, ReplyMoment.EAT, ReplyMoment.SYMPTOMS,
-        ReplyMoment.CYCLE_QUESTION, ReplyMoment.TALK -> LumiState.THINKING
+        ReplyMoment.CYCLE_QUESTION, ReplyMoment.TALK, ReplyMoment.CANNOT -> LumiState.THINKING
+        ReplyMoment.GREETING, ReplyMoment.SURPRISE -> LumiState.GREETING
         ReplyMoment.DISTRACTION, ReplyMoment.BACK_AFTER_DAYS -> LumiState.GREETING
         else -> LumiState.COMFORTING
     }
@@ -151,6 +152,10 @@ class LumiConversationEngine @Inject constructor() {
             )
             ReplyMoment.SYMPTOMS -> listOf("Log it" to "سجّليه", "What usually helps" to "إيه اللي بيساعد عادة")
             ReplyMoment.DISTRACTION -> listOf("Another one" to "حاجة تانية")
+            // A greeting throws no question back at her, and a surprise offers another one.
+            ReplyMoment.GREETING -> emptyList()
+            ReplyMoment.SURPRISE -> listOf("Another one" to "حاجة تانية", "Thank you" to "شكراً")
+            ReplyMoment.CANNOT -> listOf("Something else" to "حاجة تانية")
             ReplyMoment.ANXIETY -> listOf("I want to talk" to "عايزة أحكي", "Change my spot" to "نغيّر المكان")
             ReplyMoment.ANGER -> listOf("Let me vent" to "خليني أفضفض", "I'd rather be quiet" to "خلينا ساكتين شوية")
             ReplyMoment.LONELINESS -> listOf("Let's talk" to "خلينا نتكلم", "Something with my hands" to "حاجة بإيديا")
@@ -189,6 +194,9 @@ class LumiConversationEngine @Inject constructor() {
 
         return when {
             has("good night", "goodnight", "تصبحي على خير", "هنام", "هستأذن") -> ReplyMoment.GOODNIGHT
+            // «السلام عليكم» is a greeting, and the goodbye check below would have read it as
+            // "سلام", a sign-off. The fuller greeting is answered as one.
+            has("السلام عليكم", "السلام عليكم ورحمة") -> ReplyMoment.GREETING
             has("bye", "goodbye", "باي", "سلام", "أنا ماشية", "انا ماشية") -> ReplyMoment.GOODBYE_DAY
             has("panic", "anxious", "anxiety", "قلق", "بانيك", "توتر", "خايفة") -> ReplyMoment.ANXIETY
             has("angry", "furious", "mad at", "غضب", "عصبية", "متضايقة", "نرفزة") -> ReplyMoment.ANGER
@@ -201,15 +209,47 @@ class LumiConversationEngine @Inject constructor() {
             has("drink", "tea", "coffee", "مشروب", "شاي", "قهوة", "مية") -> ReplyMoment.DRINK
             has("eat", "food", "hungry", "snack", "أكل", "جعانة") -> ReplyMoment.EAT
             has("overwhelmed", "too much", "stress", "مضغوطة", "كتر خيري") -> ReplyMoment.OVERWHELMED
-            has("distract", "fun", "surprise", "مفاجأة", "شغليني", "هوّني") -> ReplyMoment.DISTRACTION
+            // She asks Lumi for something, so Lumi gives something. It used to land on the
+            // distraction lines, which hand the job back to her, and that is the opposite of a
+            // surprise.
+            has("surprise me", "a surprise", "little surprise", "فاجئيني", "مفاجأة", "مفاجأة صغيرة") ->
+                ReplyMoment.SURPRISE
+            has("distract", "fun", "شغليني", "هوّني") -> ReplyMoment.DISTRACTION
+            // Anything asked of Lumi herself that she cannot do is said plainly, rather than
+            // answered as if it were a topic.
+            has("play me", "play a song", "play some", "open the app", "send a message", "make a call",
+                "call my", "book me", "order me", "set a reminder", "remind me to",
+                "شغّليلي", "شغليلي", "ابعتيلي", "كلمي", "احجزيلي", "فكريني") -> ReplyMoment.CANNOT
             has("i'm fine", "im fine", "i am fine", "تمام", "كويسة", "مفيش حاجة", "ماشي") -> ReplyMoment.FINE
             // "don't" and "stop" on their own are far too easy to hit by accident: "I don't know
             // what to do" is not a refusal. Only a real no counts.
             has("no thanks", "don't want", "dont want", "leave me alone", "stop it", "stop that",
                 "مش عايزة", "مش عايز", "بلاش", "وقفي", "بطلي") -> ReplyMoment.REJECTED
+            // A greeting is answered as a greeting. It comes last of the real intents, so
+            // "hi, I'm sad" is still answered as sad and "hi, I'm fine" as fine.
+            isGreeting(text) -> ReplyMoment.GREETING
             text.trim().endsWith("?") || text.trim().endsWith("؟") -> ReplyMoment.NO_MATCH
             else -> ReplyMoment.TALK
         }
+    }
+
+    /**
+     * Whether the message is only a greeting.
+     *
+     * Short and nothing else: "hello", "hi", "أهلاً". A greeting that carries a feeling is
+     * answered as the feeling, because the feeling is what matters, so this is checked after
+     * every other intent.
+     */
+    private fun isGreeting(text: String): Boolean {
+        val clean = text.replace(Regex("[!.,?؟،~ ]"), " ").trim()
+        if (clean.isEmpty()) return false
+        val words = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.size > 4) return false
+        val greetings = setOf(
+            "hello", "hi", "hey", "heya", "yo", "hiya", "morning", "evening", "salam", "salaam",
+            "اهلا", "أهلا", "أهلاً", "اهلاً", "هاي", "هلا", "مرحبا", "مرحباً", "ازيك", "إزيك", "صباح", "مساء"
+        )
+        return words.any { it.lowercase() in greetings }
     }
 
     /**
