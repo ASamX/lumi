@@ -50,28 +50,32 @@ data class FloatingTab(
     val route: String,
     val icon: ImageVector,
     val label: String,
+    // The active tab shows the filled silhouette of the same glyph, the inactive ones the outline,
+    // so the tab she is on reads as solid without a second colour having to carry it alone.
+    val activeIcon: ImageVector = icon,
     val iconSize: Dp = 24.dp,
     // Lumi's tab draws the app's own robot rather than a stock glyph, so the tab and the bubble
     // outside the app are the same character.
     val robot: Boolean = false
 )
 
-private val MinPill = 72.dp      // the bar's own height at a normal font scale
-private val MaxPill = 84.dp      // it is allowed to grow with large text, and no further
+private val MinPill = 68.dp      // the bar's own height at a normal font scale
+private val MaxPill = 80.dp      // it is allowed to grow with large text, and no further
 private val SideMargin = 16.dp
 private val InnerPad = 20.dp     // keeps every tab clear of the bar's rounded ends
-private val BarPad = 8.dp        // between the bar's edge and the capsule
+private val BarPad = 6.dp        // between the bar's edge and the capsule
 private val CapsuleVpad = 6.dp   // inside the capsule, above the icon and under the word
-private val OutlineWidth = 0.8.dp   // a hairline, the weight of a card divider
+private val OutlineWidth = 1.dp      // a hairline, the weight of a card divider
 private val BottomGap = 2.dp     // plus the glow room, this keeps it clear of the gesture area
 private val IconSize = 24.dp
 private val IconLabelGap = 4.dp
 private val LabelLine = 16.sp
-private val GlowRoom = 20.dp     // room under the bar for its shadow and the soft glow to show
+private val GlowRoom = 26.dp     // room under the bar for its shadow and the soft glow to show
 private val CapsuleTintLight = 0.18f
 private val CapsuleTintDark = 0.26f  // the same tint reads dimmer on the night surface
-private val GlowTintLight = 0.26f
-private val GlowTintDark = 0.34f
+private val GlowTintLight = 0.24f
+private val GlowTintDark = 0.30f
+private val CapsuleCorner = 20.dp
 
 /**
  * The floating bar.
@@ -107,8 +111,8 @@ fun LumiFloatingBar(
         targetValue = activeIndex.toFloat(),
         animationSpec = if (motionAllowed) {
             androidx.compose.animation.core.tween(
-                durationMillis = 200,
-                easing = androidx.compose.animation.core.FastOutSlowInEasing
+                durationMillis = 240,
+                easing = androidx.compose.animation.core.LinearOutSlowInEasing
             )
         } else {
             androidx.compose.animation.core.snap()
@@ -151,11 +155,17 @@ fun LumiFloatingBar(
             }
             // The glow first, so the bar itself covers its middle and only the spill shows: it
             // sits low and to the left, under the bar's bottom-left corner.
-            val glowCentre = Offset(size.width * 0.18f, bottom + 2.dp.toPx())
-            val glowRadius = size.width * 0.62f
+            val glowCentre = Offset(size.width * 0.14f, size.height * 0.88f)
+            val glowRadius = minOf(size.width, size.height) * 0.65f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(purple.copy(alpha = glowTint), Color.Transparent),
+                    colors = listOf(
+                        purple.copy(alpha = glowTint),
+                        purple.copy(alpha = glowTint * 0.55f),
+                        purple.copy(alpha = glowTint * 0.18f),
+                        Color.Transparent
+                    ),
+                    stops = listOf(0f, 0.35f, 0.68f, 1f),
                     center = glowCentre,
                     radius = glowRadius
                 ),
@@ -178,7 +188,7 @@ fun LumiFloatingBar(
                 addRoundRect(
                     RoundRect(
                         Rect(centreX - capsuleHalf, capsuleTop, centreX + capsuleHalf, capsuleBottom),
-                        CornerRadius(capsuleHalf * 0.55f, capsuleHalf * 0.55f)
+                        CornerRadius(CapsuleCorner.toPx(), CapsuleCorner.toPx())
                     )
                 )
             }
@@ -189,7 +199,7 @@ fun LumiFloatingBar(
 
             drawPath(
                 pillPath,
-                color = colours.outlineVariant.copy(alpha = 0.75f),
+                color = colours.outlineVariant.copy(alpha = 0.38f),
                 style = Stroke(width = OutlineWidth.toPx())
             )
         }
@@ -223,7 +233,7 @@ fun LumiFloatingBar(
                         )
                     } else {
                         Icon(
-                            imageVector = tab.icon,
+                            imageVector = if (active) tab.activeIcon else tab.icon,
                             contentDescription = tab.label,
                             tint = tint,
                             modifier = Modifier.height(tab.iconSize)

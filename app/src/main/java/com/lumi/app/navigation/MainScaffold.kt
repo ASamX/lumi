@@ -2,6 +2,11 @@ package com.lumi.app.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalCafe
@@ -64,12 +69,17 @@ private const val NOTIFICATIONS_ROUTE = "settings/notifications"
 private const val LIBRARY_ARTICLE_ROUTE = "library/{id}"
 private const val PERIOD_ROUTE = "cycle/period/{entryId}"
 
-private enum class Tab(val route: String, val icon: ImageVector) {
-    HOME("home", Icons.Outlined.Home),
-    CYCLE("cycle", Icons.Outlined.CalendarMonth),
-    NOURISH("nourish", Icons.Outlined.LocalCafe),
-    CARE("care", Icons.Outlined.Spa),
-    LUMI("lumi", Icons.Outlined.SmartToy)
+private enum class Tab(
+    val route: String,
+    val icon: ImageVector,
+    /** The filled silhouette the tab shows while it is the one she is on. */
+    val activeIcon: ImageVector
+) {
+    HOME("home", Icons.Outlined.Home, Icons.Filled.Home),
+    CYCLE("cycle", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
+    NOURISH("nourish", Icons.Outlined.LocalCafe, Icons.Filled.LocalCafe),
+    CARE("care", Icons.Outlined.Spa, Icons.Filled.Spa),
+    LUMI("lumi", Icons.Outlined.SmartToy, Icons.Filled.SmartToy)
 }
 
 /** The tabs the app knows about, so a saved route can be checked before it is used. */
@@ -341,6 +351,7 @@ fun LumiNavigationBar(
         com.lumi.core.designsystem.component.FloatingTab(
             route = tab.route,
             icon = tab.icon,
+            activeIcon = tab.activeIcon,
             iconSize = 24.dp,
             robot = tab == Tab.LUMI,
             label = when (tab) {
