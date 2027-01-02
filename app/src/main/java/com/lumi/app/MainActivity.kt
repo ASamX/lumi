@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
     lateinit var preferencesRepository: com.lumi.domain.repository.PreferencesRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val createStart = android.os.SystemClock.uptimeMillis()
         com.lumi.core.common.screenshot.ScreenshotOverrides.read(intent)
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -39,7 +40,20 @@ class MainActivity : ComponentActivity() {
             com.lumi.core.common.AppLanguage.current = preferencesRepository.observe().first().language
             languageKnown = true
         }
+        com.lumi.core.common.AppTimings.attach(this)
         setContent { LumiApp() }
+        // The first frame is drawn by the traversal this post is queued behind, so this is the
+        // launch as she experiences it rather than as the code sees it.
+        window.decorView.post {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (savedInstanceState == null) {
+                com.lumi.core.common.AppTimings.recordColdStart(
+                    now - android.os.Process.getStartUptimeMillis()
+                )
+            } else {
+                com.lumi.core.common.AppTimings.recordWarmStart(now - createStart)
+            }
+        }
         // Two seconds after the first frame the launch has settled. If the app dies before this
         // marker is written, the next launch knows it is recovering and opens somewhere safe.
         lifecycleScope.launch {

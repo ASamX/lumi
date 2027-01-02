@@ -93,6 +93,17 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
     // A secondary screen pushed on top of a tab has no tab of its own, so the bar keeps showing the
     // tab she came from rather than sliding back to Home behind her.
     var shownTab by rememberSaveable { mutableStateOf(Tab.HOME.route) }
+    // A tab tap is measured from the tap to the destination being composed, and shown on the
+    // About row, so "it feels slow" has a number instead of a hunch.
+    var tabTapAt by remember { mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(currentRoute) {
+        if (tabTapAt > 0L) {
+            com.lumi.core.common.AppTimings.recordTabSwitch(
+                android.os.SystemClock.uptimeMillis() - tabTapAt
+            )
+            tabTapAt = 0L
+        }
+    }
     if (currentRoute != null && Tab.entries.any { it.route == currentRoute }) shownTab = currentRoute
 
     Scaffold(
@@ -100,6 +111,7 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
             LumiNavigationBar(
                 currentRoute = shownTab,
                 onSelect = { route ->
+                    tabTapAt = android.os.SystemClock.uptimeMillis()
                     onTabSelected(route)
                     navController.navigateToTab(route)
                 }

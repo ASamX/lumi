@@ -318,6 +318,27 @@ private fun SettingsBody(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(10.dp))
+                // The numbers behind "it feels slow", so a report can carry one instead of a
+                // feeling. Read once when this card composes; they change on the next launch.
+                listOf(
+                    (if (arabic) "بداية باردة" else "Cold start") to
+                        com.lumi.core.common.AppTimings.coldStart(),
+                    (if (arabic) "بداية دافئة" else "Warm start") to
+                        com.lumi.core.common.AppTimings.warmStart(),
+                    (if (arabic) "آخر تنقّل بين التابات" else "Last tab tap") to
+                        com.lumi.core.common.AppTimings.tabSwitch()
+                ).forEach { (label, ms) ->
+                    Text(
+                        text = when {
+                            ms >= 0L -> "$label: $ms ms"
+                            arabic -> "$label: لسه ما اتقاسش"
+                            else -> "$label: not measured yet"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 LumiTextButton(
                     text = strings.authPrivacyLink,
