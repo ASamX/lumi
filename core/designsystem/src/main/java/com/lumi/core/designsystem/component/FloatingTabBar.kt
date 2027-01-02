@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -71,7 +72,8 @@ private val LabelLine = 16.sp
 private val TopPad = 8.dp
 private val CapsuleHeight = 36.dp   // the active tab's capsule, behind its icon
 private val CapsuleWidth = 52.dp
-private val CapsuleTint = 0.18f
+private val CapsuleTintLight = 0.18f
+private val CapsuleTintDark = 0.26f  // the same tint reads dimmer on the night surface
 private val ShadowRoom = 6.dp       // room under the pill for its shadow to show
 
 /**
@@ -161,7 +163,10 @@ fun LumiFloatingBar(
                     )
                 )
             }
-            drawPath(capsule, color = purple.copy(alpha = CapsuleTint))
+            // The same alpha reads much dimmer on the night surface, so it is lifted there to keep
+            // the capsule as visible as it is in daylight.
+            val tint = if (colours.surface.luminance() < 0.5f) CapsuleTintDark else CapsuleTintLight
+            drawPath(capsule, color = purple.copy(alpha = tint))
 
             drawPath(pillPath, color = purple, style = Stroke(width = OutlineWidth.toPx()))
         }
