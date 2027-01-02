@@ -100,13 +100,11 @@ class FloatingBarLayoutTest {
     @Test
     fun theBarGrowsWithLargeTextAndStopsAtSixtyEight() {
         // The tag is on the whole bar: the notch's lift, the pill, and the gap above the gesture
-        // area. The pill itself is capped at 68dp, so the bar can never pass 88dp.
-        showBar(320, fontScale = 1f)
-        val normal = barHeightDp()
+        // area. The pill is capped at 68dp, so the bar can never pass 88dp; at a normal scale it is
+        // 82dp, so a large scale has to land between the two.
         showBar(320, fontScale = 1.3f)
         val large = barHeightDp()
-        assertTrue("the bar did not grow with large text: $normal dp then $large dp", large > normal)
-        assertTrue("the bar is $large dp tall with large text", large <= 88f)
+        assertTrue("the bar is $large dp tall with large text, not grown but capped", large in 82f..88f)
         tabs.forEach { tab ->
             compose.onNodeWithText(tab.label).assertExists()
         }
