@@ -16,7 +16,7 @@ android {
         applicationId = "com.lumi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
+        versionCode = 23
         versionName = "0.1.22"
         vectorDrawables {
             useSupportLibrary = true
