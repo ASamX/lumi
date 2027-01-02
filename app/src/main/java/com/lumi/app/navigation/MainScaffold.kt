@@ -60,15 +60,16 @@ private const val PERIOD_ROUTE = "cycle/period/{entryId}"
 
 private enum class Tab(
     val route: String,
-    val icon: ImageVector,
+    val icon: ImageVector?,
     /** The filled silhouette the tab shows while it is the one she is on. */
-    val activeIcon: ImageVector
+    val activeIcon: ImageVector?
 ) {
     HOME("home", com.lumi.core.designsystem.component.TabHomeOutline, com.lumi.core.designsystem.component.TabHomeFilled),
     CYCLE("cycle", com.lumi.core.designsystem.component.TabCycleOutline, com.lumi.core.designsystem.component.TabCycleFilled),
     NOURISH("nourish", com.lumi.core.designsystem.component.TabNourishOutline, com.lumi.core.designsystem.component.TabNourishFilled),
     CARE("care", com.lumi.core.designsystem.component.TabCareOutline, com.lumi.core.designsystem.component.TabCareFilled),
-    LUMI("lumi", com.lumi.core.designsystem.component.TabLumiOutline, com.lumi.core.designsystem.component.TabLumiFilled)
+    // The Lumi tab draws the app's own robot character, so it carries no glyph of its own.
+    LUMI("lumi", null, null)
 }
 
 /** The tabs the app knows about, so a saved route can be checked before it is used. */

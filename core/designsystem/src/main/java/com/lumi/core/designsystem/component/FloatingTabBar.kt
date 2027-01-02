@@ -48,11 +48,12 @@ import androidx.compose.ui.unit.sp
 /** One destination in the bar: where it goes, its icon, the word under it and the icon's size. */
 data class FloatingTab(
     val route: String,
-    val icon: ImageVector,
+    // Null on the Lumi tab, which draws the app's own robot character instead of a glyph.
+    val icon: ImageVector? = null,
     val label: String,
     // The active tab shows the filled silhouette of the same glyph, the inactive ones the outline,
     // so the tab she is on reads as solid without a second colour having to carry it alone.
-    val activeIcon: ImageVector = icon,
+    val activeIcon: ImageVector? = icon,
     val iconSize: Dp = 24.dp,
     // Lumi's tab draws the app's own robot rather than a stock glyph, so the tab and the bubble
     // outside the app are the same character.
@@ -243,12 +244,15 @@ fun LumiFloatingBar(
                             still = true
                         )
                     } else {
-                        Icon(
-                            imageVector = if (active) tab.activeIcon else tab.icon,
-                            contentDescription = tab.label,
-                            tint = tint,
-                            modifier = Modifier.height(tab.iconSize)
-                        )
+                        val glyph = if (active) tab.activeIcon else tab.icon
+                        if (glyph != null) {
+                            Icon(
+                                imageVector = glyph,
+                                contentDescription = tab.label,
+                                tint = tint,
+                                modifier = Modifier.height(tab.iconSize)
+                            )
+                        }
                     }
                     Spacer(Modifier.height(IconLabelGap))
                     Text(

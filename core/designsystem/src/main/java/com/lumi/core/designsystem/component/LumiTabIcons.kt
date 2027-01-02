@@ -105,36 +105,42 @@ val TabCycleFilled: ImageVector by lazy {
 }
 
 private const val MUG_BODY =
-    "M4.4 8.4 A1.3 1.3 0 0 1 5.7 7.1 H14.3 A1.3 1.3 0 0 1 15.6 8.4 V17.2 A1.7 1.7 0 0 1 13.9 18.9 H6.1 A1.7 1.7 0 0 1 4.4 17.2 Z"
+    "M5 7.4 H14.6 L13.6 17.5 A1.7 1.7 0 0 1 11.9 19 H7.7 A1.7 1.7 0 0 1 6 17.5 Z"
+private const val MUG_RIM = "M5.4 9.5 H14.2"
 private const val MUG_HANDLE =
-    "M15.6 10.5 H17.1 A2.3 2.3 0 0 1 19.4 12.8 V13.1 A2.3 2.3 0 0 1 17.1 15.4 H15.6"
+    "M14.6 9.7 H16.1 A2.3 2.3 0 0 1 18.4 12 V12.6 A2.3 2.3 0 0 1 16.1 14.9 H14.2"
 
-/** A mug with a handle on the trailing side. */
+/** A cup: an open top with a rim line, sides that taper to the base, and a handle loop. */
 val TabNourishOutline: ImageVector by lazy {
     glyph(
         "TabNourishOutline",
-        listOf(Spec(MUG_BODY, stroked = true), Spec(MUG_HANDLE, stroked = true))
+        listOf(
+            Spec(MUG_BODY, stroked = true),
+            Spec(MUG_RIM, stroked = true, width = 1.3f),
+            Spec(MUG_HANDLE, stroked = true)
+        )
     )
 }
 
-/** The same mug filled, handle drawn as a heavy line. */
+/** The same cup filled, with the rim left open and the handle drawn as a heavy loop. */
 val TabNourishFilled: ImageVector by lazy {
     glyph(
         "TabNourishFilled",
         listOf(
             Spec(MUG_BODY, filled = true),
-            Spec(MUG_HANDLE, stroked = true, width = 1.9f)
+            Spec("M6.5 9.3 H13.1 V10.6 H6.5 Z", filled = true, evenOdd = true),
+            Spec(MUG_HANDLE, stroked = true, width = 2f)
         )
     )
 }
 
-private const val SPROUT_STEM = "M12 20.2 V12.4"
+private const val SPROUT_STEM = "M12 20.2 V11.7"
 private const val SPROUT_LEFT =
-    "M12 12.4 C9.4 12.4 6.5 10.4 6.1 6.9 C9.8 6.9 11.8 9.2 12 12.4 Z"
+    "M12 11.7 C12 8.4 9.5 5.9 5.7 5.4 C5.5 9.6 8.2 11.7 12 11.7 Z"
 private const val SPROUT_RIGHT =
-    "M12 12.4 C14.6 12.4 17.5 10.4 17.9 6.9 C14.2 6.9 12.2 9.2 12 12.4 Z"
+    "M12 11.7 C12 8.4 14.5 5.9 18.3 5.4 C18.5 9.6 15.8 11.7 12 11.7 Z"
 
-/** A sprout: a stem with a leaf on each side. */
+/** A sprout: a stem with one broad leaf on each side, meeting it at the same point. */
 val TabCareOutline: ImageVector by lazy {
     glyph(
         "TabCareOutline",
@@ -154,43 +160,6 @@ val TabCareFilled: ImageVector by lazy {
             Spec(SPROUT_STEM, stroked = true, width = 1.9f),
             Spec(SPROUT_LEFT, filled = true),
             Spec(SPROUT_RIGHT, filled = true)
-        )
-    )
-}
-
-private const val ROBOT_HEAD =
-    "M5.6 8.4 A1.6 1.6 0 0 1 7.2 6.8 H16.8 A1.6 1.6 0 0 1 18.4 8.4 V16.4 A1.6 1.6 0 0 1 16.8 18 H7.2 A1.6 1.6 0 0 1 5.6 16.4 Z"
-private const val ROBOT_AERIAL = "M12 6.8 V4.9"
-private const val ROBOT_BULB = "M12 3.1 m-0.85 0 a0.85 0.85 0 1 0 1.7 0 a0.85 0.85 0 1 0 -1.7 0"
-private const val ROBOT_EYES =
-    "M9.6 11.7 m-1 0 a1 1 0 1 0 2 0 a1 1 0 1 0 -2 0 " +
-        "M14.4 11.7 m-1 0 a1 1 0 1 0 2 0 a1 1 0 1 0 -2 0"
-private const val ROBOT_MOUTH = "M10.2 14.7 H13.8"
-
-/** A robot head with an aerial, two eyes and a mouth, the same character as the bubble. */
-val TabLumiOutline: ImageVector by lazy {
-    glyph(
-        "TabLumiOutline",
-        listOf(
-            Spec(ROBOT_HEAD, stroked = true),
-            Spec(ROBOT_AERIAL, stroked = true),
-            Spec(ROBOT_BULB, filled = true),
-            Spec(ROBOT_EYES, filled = true),
-            Spec(ROBOT_MOUTH, stroked = true)
-        )
-    )
-}
-
-/** The same head filled, with the eyes left open. */
-val TabLumiFilled: ImageVector by lazy {
-    glyph(
-        "TabLumiFilled",
-        listOf(
-            Spec(ROBOT_HEAD, filled = true),
-            Spec(ROBOT_AERIAL, stroked = true, width = 1.8f),
-            Spec(ROBOT_BULB, filled = true),
-            Spec("$ROBOT_EYES $ROBOT_HEAD", filled = true, evenOdd = true),
-            Spec(ROBOT_MOUTH, stroked = true, width = 1.7f)
         )
     )
 }
