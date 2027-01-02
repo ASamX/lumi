@@ -14,7 +14,10 @@ import com.lumi.domain.model.FlowLevel
 import com.lumi.domain.model.Regularity
 import com.lumi.domain.repository.CycleRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,8 +30,18 @@ class CycleRepositoryImpl @Inject constructor(
     private val cloudSync: com.lumi.domain.sync.CloudSync
 ) : CycleRepository {
 
-    override fun observeEntries(): Flow<List<CycleEntry>> =
-        cycleDao.observeAll().map { rows -> rows.map { it.toDomain() } }
+    /**
+     * The one copy of her cycle entries in the process.
+     *
+     * Every screen that showed them ran its own query and its own decryption of the rows, so a tab
+     * switch paid for the same work again. Kept here and shared, the query runs once and stays warm
+     * for a while after the last screen stops looking, which is exactly the gap a tab switch sits in.
+     */
+    private val entries: StateFlow<List<CycleEntry>> = cycleDao.observeAll()
+        .map { rows -> rows.map { it.toDomain() } }
+        .stateIn(com.lumi.data.DataScope.scope, SharingStarted.WhileSubscribed(30_000), emptyList())
+
+    override fun observeEntries(): Flow<List<CycleEntry>> = entries
 
     override fun observeSettings(): Flow<CycleSettings> = preferences.data.map { prefs ->
         CycleSettings(

@@ -26,10 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
@@ -67,11 +65,11 @@ private val InnerPad = 20.dp     // keeps every tab clear of the bar's rounded e
 private val BarPad = 6.dp        // between the bar's edge and the capsule
 private val CapsuleVpad = 6.dp   // inside the capsule, above the icon and under the word
 private val OutlineWidth = 1.dp      // a hairline, the weight of a card divider
-private val BottomGap = 2.dp     // plus the glow room, this keeps it clear of the gesture area
+private val BottomGap = 10.dp    // clearance above the system gesture or navigation area
 private val IconSize = 24.dp
 private val IconLabelGap = 4.dp
 private val LabelLine = 16.sp
-private val GlowRoom = 26.dp     // room under the bar for its shadow and the soft glow to show
+private val ShadowRoom = 6.dp    // room under the bar for its shadow to show
 private val CapsuleTintLight = 0.18f
 private val CapsuleCorner = 20.dp
 
@@ -83,7 +81,6 @@ private val NightInactive = Color(0xFFD0C9DE)
 private const val NightOutlineAlpha = 0.38f
 private const val NightCapsuleAlpha = 0.26f
 private const val NightInactiveAlpha = 0.75f
-private const val NightGlowAlpha = 0.12f
 
 /**
  * The floating bar.
@@ -99,8 +96,8 @@ private const val NightGlowAlpha = 0.12f
  * The capsule travels between tabs so a switch reads as movement rather than a jump, and it snaps
  * instead when the system's animations are turned off.
  *
- * A soft purple glow bleeds from under the bottom-left of the bar, low enough to read as light on
- * the page rather than a spotlight on the bar.
+ * There is no glow: he asked for it, then asked for it gone, and a light that sat under a column
+ * read as that tab being lit.
  */
 @Composable
 fun LumiFloatingBar(
@@ -147,7 +144,7 @@ fun LumiFloatingBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = SideMargin, end = SideMargin, bottom = systemBottom + BottomGap)
-            .height(GlowRoom + pill)
+            .height(ShadowRoom + pill)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val innerLeft = InnerPad.toPx()
@@ -164,31 +161,6 @@ fun LumiFloatingBar(
                         Rect(0f, top, size.width, bottom),
                         CornerRadius(radius, radius)
                     )
-                )
-            }
-            // The glow is a night-only cue: a purple haze on a cream page reads as a smudge, so
-            // in daylight there is none at all. It sits low and to the left, behind the bar, so
-            // only the spill shows.
-            if (night) {
-                // Anchored on the box's own bottom-left corner, which is below the bar rather than
-                // under any tab: a glow that sat under a column read as that tab being lit. The
-                // centre sits exactly on the corner so the canvas clip cuts it along the gradient's
-                // own axis, which leaves no straight seam where it is cut.
-                val glowCentre = Offset(0f, size.height)
-                val glowRadius = minOf(size.width, size.height) * 0.62f
-                drawCircle(
-                    // Colour stops as pairs: this Compose version's radialGradient takes either
-                    // colours or stops, not both, and the falloff needs the stops.
-                    brush = Brush.radialGradient(
-                        0f to NightViolet.copy(alpha = NightGlowAlpha),
-                        0.35f to NightViolet.copy(alpha = NightGlowAlpha * 0.55f),
-                        0.68f to NightViolet.copy(alpha = NightGlowAlpha * 0.18f),
-                        1f to Color.Transparent,
-                        center = glowCentre,
-                        radius = glowRadius
-                    ),
-                    radius = glowRadius,
-                    center = glowCentre
                 )
             }
             listOf(6.dp.toPx() to 0.015f, 3.dp.toPx() to 0.022f, 1.5.dp.toPx() to 0.03f)

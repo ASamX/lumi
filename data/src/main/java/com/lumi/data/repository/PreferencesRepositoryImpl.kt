@@ -43,9 +43,13 @@ import com.lumi.domain.model.LumiPersonality
 import com.lumi.domain.model.CheckInSchedule
 import com.lumi.domain.model.UserPreferences
 import com.lumi.domain.repository.PreferencesRepository
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -58,7 +62,38 @@ class PreferencesRepositoryImpl @Inject constructor(
     private val crypto: com.lumi.data.crypto.CryptoManager
 ) : PreferencesRepository {
 
-    override fun observe(): Flow<UserPreferences> = dataSource.data.map { prefs ->
+    /**
+     * How many times the stored preferences have been turned into the app's own object.
+     *
+     * Only the test reads this. It is here so "one shared copy" can be proved rather than assumed:
+     * with the shared flow, five screens showing at once still cost one conversion per change.
+     */
+    @VisibleForTesting
+    var conversions = 0
+        private set
+
+    /**
+     * The one copy of her preferences in the process.
+     *
+     * Every screen used to map the stored values into this object for itself, so a single change
+     * to a preference was converted once per open screen, on the main dispatcher, and each screen
+     * waited its turn. The copy is kept here instead and shared, so a change is converted once and
+     * every screen sees the same instance.
+     */
+    private val shared: StateFlow<UserPreferences> = dataSource.data
+        .map { prefs ->
+            conversions++
+            toPreferences(prefs)
+        }
+        .stateIn(
+            com.lumi.data.DataScope.scope,
+            SharingStarted.Eagerly,
+            toPreferences(androidx.datastore.preferences.core.emptyPreferences())
+        )
+
+    override fun observe(): Flow<UserPreferences> = shared
+
+    private fun toPreferences(prefs: androidx.datastore.preferences.core.Preferences): UserPreferences =
         UserPreferences(
             language = Language.fromCode(prefs[LANGUAGE] ?: java.util.Locale.getDefault().language),
             favouriteIds = prefs[FAVOURITES] ?: emptySet(),

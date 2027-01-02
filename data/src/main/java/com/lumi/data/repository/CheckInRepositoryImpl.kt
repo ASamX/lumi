@@ -10,7 +10,10 @@ import com.lumi.domain.model.Symptom
 import com.lumi.domain.model.SymptomSeverity
 import com.lumi.domain.repository.CheckInRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,8 +33,15 @@ class CheckInRepositoryImpl @Inject constructor(
     override fun observeRecent(limit: Int): Flow<List<CheckIn>> =
         checkInDao.observeRecent(limit).map { rows -> rows.mapNotNull { it.toDomain() } }
 
-    override fun observeAll(): Flow<List<CheckIn>> =
-        checkInDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
+    /**
+     * The one copy of every check-in in the process, shared for the same reason as the cycle
+     * entries: several screens read this list and each used to query and decrypt it for itself.
+     */
+    private val all: StateFlow<List<CheckIn>> = checkInDao.observeAll()
+        .map { rows -> rows.mapNotNull { it.toDomain() } }
+        .stateIn(com.lumi.data.DataScope.scope, SharingStarted.WhileSubscribed(30_000), emptyList())
+
+    override fun observeAll(): Flow<List<CheckIn>> = all
 
     override fun observeRange(from: LocalDate, to: LocalDate): Flow<List<CheckIn>> =
         checkInDao.observeRange(from.toEpochDay(), to.toEpochDay())
