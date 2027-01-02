@@ -39,7 +39,8 @@ class CheckInWorker @AssistedInject constructor(
     private val preferences: PreferencesRepository,
     private val conversation: ConversationRepository,
     private val getCycleEstimate: GetCycleEstimateUseCase,
-    private val engine: LumiConversationEngine
+    private val engine: LumiConversationEngine,
+    private val overlaySettings: com.lumi.app.overlay.OverlaySettings
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = runCatching {
@@ -78,6 +79,20 @@ class CheckInWorker @AssistedInject constructor(
         )
         val language: Language = prefs.language
         conversation.add(true, line.text(language), line.state)
+
+        // On a period day the same line goes out through whichever of the two routes is alive: the
+        // bubble if the overlay service is running, the notification if it is not. One slot, one
+        // route, recorded first so she never gets the same question twice.
+        val slotName = time.name.lowercase()
+        val overlayOn = runCatching { overlaySettings.state.first().enabled }.getOrDefault(false)
+        val asked = runCatching { overlaySettings.askedSlots(today) }.getOrDefault(emptySet())
+        if (phase == CyclePhase.MENSTRUAL && overlayOn && slotName !in asked) {
+            runCatching { overlaySettings.markAsked(today, slotName) }
+            if (com.lumi.app.overlay.OverlayService.alive) {
+                com.lumi.app.overlay.OverlayService.showNow(applicationContext, line.text(language))
+                return@runCatching Result.success()
+            }
+        }
 
         notify(
             title = applicationContext.getString(R.string.checkin_notification_title),

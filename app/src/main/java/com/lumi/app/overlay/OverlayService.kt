@@ -95,7 +95,7 @@ class OverlayService : Service() {
             startForeground(NOTIFICATION_ID, buildNotification())
             windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
             prepareBubble()
-            scope.launch { askOnPeriodDays() }
+            alive = true
         }
         if (built.isFailure) {
             android.util.Log.e("LumiOverlay", "the bubble could not start", built.exceptionOrNull())
@@ -103,75 +103,26 @@ class OverlayService : Service() {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_SHOW) {
+            val line = intent.getStringExtra(EXTRA_LINE)
+            if (!line.isNullOrBlank()) scope.launch { showWithLine(line) }
+        }
+        return START_STICKY
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     /**
-     * The bubble is not a permanent thing on her screen. On a period day the service puts the robot
-     * and its question up once in each of the day's four slots and takes them away again; on any
-     * other day nothing is ever shown, and between appearances there is nothing to see or drag.
+     * The bubble is not a permanent thing on her screen. It appears when her own check-in time
+     * comes round on a period day - the worker that already runs at those times asks for it - and
+     * it goes again after a while. On any other day nothing is ever shown.
      */
-    private suspend fun askOnPeriodDays() {
-        while (true) {
-            runCatching { askIfDue() }
-            kotlinx.coroutines.delay(60_000)
-        }
-    }
-
-    private suspend fun askIfDue() {
-        val now = java.time.LocalTime.now()
-        val today = LocalDate.now()
-        // Waking hours only. Anything that would land in the night waits for the morning slot.
-        if (now.hour < WAKE_HOUR || now.hour >= SLEEP_HOUR) {
-            hideBubble()
-            return
-        }
-        val slot = slotFor(now.hour) ?: return
-        if (slot in settings.askedSlots(today)) return
-        val phase = runCatching { getCycleEstimate().first().phase }
-            .getOrDefault(com.lumi.domain.model.CyclePhase.UNKNOWN)
-        // Outside the period there is no bubble at all.
-        if (phase != com.lumi.domain.model.CyclePhase.MENSTRUAL) {
-            hideBubble()
-            return
-        }
-        showForSlot(slot, today)
-    }
-
-    /** Morning, midday, afternoon, evening: four slots, one appearance each. */
-    private fun slotFor(hour: Int): String? = when (hour) {
-        in 8..11 -> "morning"
-        in 12..14 -> "midday"
-        in 15..17 -> "afternoon"
-        in 18..21 -> "evening"
-        else -> null
-    }
-
-    private suspend fun showForSlot(slot: String, today: LocalDate) {
+    private suspend fun showWithLine(line: String) {
         if (attached) return
-        val prefs = runCatching { preferences.data.first() }.getOrNull()
-        val personality = com.lumi.domain.model.LumiPersonality.entries
-            .firstOrNull { it.name.equals(prefs?.get(PERSONALITY) ?: "", true) }
-            ?: com.lumi.domain.model.LumiPersonality.GENTLE
-        val time = when (slot) {
-            "morning" -> com.lumi.domain.model.CheckInTime.MORNING
-            "midday", "afternoon" -> com.lumi.domain.model.CheckInTime.AFTERNOON
-            else -> com.lumi.domain.model.CheckInTime.EVENING
-        }
-        val reply = runCatching {
-            conversation.checkInMessage(
-                time = time,
-                phase = com.lumi.domain.model.CyclePhase.MENSTRUAL,
-                alreadyCheckedInToday = false,
-                personality = personality
-            )
-        }.getOrNull() ?: return
-        speech.value = reply.text(Language.ENGLISH)
+        speech.value = line
         runCatching { windowManager.addView(view, params) }
         attached = true
-        settings.markAsked(today, slot)
-        // It sits for a while and then goes, whether or not she touched it.
         scope.launch {
             kotlinx.coroutines.delay(SHOW_FOR_MS)
             hideBubble()
@@ -345,6 +296,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        alive = false
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
         owner?.stop()
@@ -370,11 +322,25 @@ class OverlayService : Service() {
         }
     }
 
-    private companion object {
-        const val CHANNEL_ID = "lumi_overlay"
-        const val NOTIFICATION_ID = 42
-        const val WAKE_HOUR = 8
-        const val SLEEP_HOUR = 22
-        const val SHOW_FOR_MS = 45_000L
+    companion object {
+        /** True while the service is up, so the worker knows the bubble can carry the line. */
+        @Volatile
+        var alive: Boolean = false
+            private set
+
+        const val ACTION_SHOW = "com.lumi.app.overlay.SHOW"
+        const val EXTRA_LINE = "line"
+
+        /** Asks a running service to put the robot and her line up now. */
+        fun showNow(context: Context, line: String) {
+            val intent = Intent(context, OverlayService::class.java)
+                .setAction(ACTION_SHOW)
+                .putExtra(EXTRA_LINE, line)
+            runCatching { context.startService(intent) }
+        }
+
+        private const val CHANNEL_ID = "lumi_overlay"
+        private const val NOTIFICATION_ID = 42
+        private const val SHOW_FOR_MS = 45_000L
     }
 }
