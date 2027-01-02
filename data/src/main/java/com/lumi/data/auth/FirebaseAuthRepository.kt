@@ -128,6 +128,12 @@ class FirebaseAuthRepository @Inject constructor(
         }
         // The identity is removed last, once there is nothing left to orphan.
         runAuth { user.delete().await() }
+        // And then it is checked, rather than assumed: an account that still signs in after a
+        // delete that looked like it worked is the worst thing this button could do. If the
+        // identity survived, say so instead of telling her it is gone.
+        if (auth.currentUser != null) {
+            throw AuthException(AuthError.DELETION_INCOMPLETE)
+        }
         // From here the identity is gone, so what is left is this phone. A failure here is
         // reported as incomplete, never as "unchanged".
         runCatching { localWipe.clearEverything() }

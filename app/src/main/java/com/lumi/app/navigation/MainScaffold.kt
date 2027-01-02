@@ -129,7 +129,9 @@ fun MainScaffold(startRoute: String? = null, onTabSelected: (String) -> Unit = {
         // model included, so every switch re-ran that screen's queries and decrypted its rows
         // again. Her data is read once now: the view models belong to this screen's owner, not to
         // the tab's own back stack entry, so switching tabs shows what is already loaded.
-        val tabOwner = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
+        val tabOwner = checkNotNull(
+            androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
+        ) { "the tab screens need an owner to keep their state" }
         NavHost(
             navController = navController,
             startDestination = startRoute?.takeIf { route -> Tab.entries.any { it.route == route } }
