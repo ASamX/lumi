@@ -1,0 +1,234 @@
+# Builds the Lumi APK on GitHub's machines.
+# Nothing is removed from the code: the release variant has minification and resource
+# shrinking turned off, so the APK carries every line that is in this repository.
+# The signing key never lives in the repository: it arrives as LUMI_KEYSTORE_BASE64.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    # The work branch builds too: main only moves when a run for that exact commit is green,
+    # so the run has to happen somewhere other than main.
+    branches: [ main, work ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Maven Central answers 429 when the same account resolves the same artifacts from
+      # several runs at once. Keeping the resolved cache between runs means the second run
+      # does not have to ask again.
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      # Fail here, at the top, rather than at the last step of a publish. A missing secret used to
+      # surface only when the release build asked for a signing config, which is after everything
+      # else has passed and costs a whole round.
+      - name: Check the build secrets are present
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LUMI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LUMI_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.LUMI_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.LUMI_GOOGLE_SERVICES_JSON }}
+        run: |
+          missing=""
+          [ -z "$KEYSTORE_BASE64" ] && missing="$missing LUMI_KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASSWORD" ] && missing="$missing LUMI_KEYSTORE_PASSWORD"
+          [ -z "$KEY_PASSWORD" ] && missing="$missing LUMI_KEY_PASSWORD"
+          [ -z "$GOOGLE_SERVICES_JSON" ] && missing="$missing LUMI_GOOGLE_SERVICES_JSON"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing build secrets:$missing"
+            exit 1
+          fi
+          echo "All build secrets are present."
+
+      - name: Write the Firebase config from the repository secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.LUMI_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::The LUMI_GOOGLE_SERVICES_JSON repository secret is empty or missing."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          python3 -c "import json;d=json.load(open('app/google-services.json'));print('firebase project:', d['project_info']['project_id'])"
+
+      - name: Decode the Lumi release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LUMI_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The LUMI_KEYSTORE_BASE64 repository secret is empty or missing."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/lumi-release.jks"
+          echo "LUMI_KEYSTORE_PATH=$RUNNER_TEMP/keys/lumi-release.jks" >> "$GITHUB_ENV"
+
+      - name: Assemble release (unminified, nothing removed)
+        env:
+          LUMI_KEYSTORE_PASSWORD: ${{ secrets.LUMI_KEYSTORE_PASSWORD }}
+          LUMI_KEY_ALIAS: ${{ secrets.LUMI_KEY_ALIAS }}
+          LUMI_KEY_PASSWORD: ${{ secrets.LUMI_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain --stacktrace
+
+      - name: Rename and verify
+        run: |
+          set -e
+          # The version comes from the build itself, so a bumped build can never be served
+          # under the old name.
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building version $VERSION"
+          cd app/build/outputs/apk/release
+          ls -l
+          mv app-release.apk "lumi-$VERSION.apk"
+          sha256sum "lumi-$VERSION.apk" | tee "lumi-$VERSION.apk.sha256"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --print-certs "lumi-$VERSION.apk" | head -20
+          "$BT/aapt2" dump badging "lumi-$VERSION.apk" | grep -E "^package|sdkVersion|application-label" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumi-${{ env.VERSION }}-apk
+          path: |
+            app/build/outputs/apk/release/lumi-${{ env.VERSION }}.apk
+            app/build/outputs/apk/release/lumi-${{ env.VERSION }}.apk.sha256
+          if-no-files-found: error
+
+      - name: Publish the download page and the APK to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set; skipping the site deploy."
+            exit 0
+          fi
+          npm install -g wrangler@4 > /dev/null
+          # A published link has to keep working. He keeps old links and reuses them, and a dead
+          # one reads as "the app is broken". The site is rebuilt from this directory on every
+          # deploy, so every version ever published is fetched back from the live site first, and
+          # the list of versions lives in the repo.
+          # The list has to come from the site, not only from the repository: the workflow appends
+          # the version it just built inside an ephemeral checkout, so a committed list alone
+          # forgets the versions built since the last commit. That is how 0.1.8 went missing.
+          curl -fsSL "https://lumi.abdulrahman-s-darwish.workers.dev/apk-versions.txt" -o /tmp/live-versions.txt || true
+          cat /tmp/live-versions.txt web/public/apk-versions.txt 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -u > /tmp/merged-versions.txt || true
+          mv /tmp/merged-versions.txt web/public/apk-versions.txt
+          grep -qxF "$VERSION" web/public/apk-versions.txt || echo "$VERSION" >> web/public/apk-versions.txt
+          sort -u -o web/public/apk-versions.txt web/public/apk-versions.txt
+          while read -r v; do
+            [ -z "$v" ] && continue
+            [ "$v" = "$VERSION" ] && continue
+            if [ ! -f "web/public/lumi-$v.apk" ]; then
+              if curl -fsSL "https://lumi.abdulrahman-s-darwish.workers.dev/lumi-$v.apk" -o "web/public/lumi-$v.apk"; then
+                echo "kept lumi-$v.apk"
+                curl -fsSL "https://lumi.abdulrahman-s-darwish.workers.dev/lumi-$v.apk.sha256" -o "web/public/lumi-$v.apk.sha256" || true
+              else
+                echo "::warning::lumi-$v.apk is listed but could not be fetched back; that link is missing"
+                rm -f "web/public/lumi-$v.apk"
+              fi
+            fi
+          done < web/public/apk-versions.txt
+          # A published version is frozen: the bytes behind a link he already has must not change
+          # under him, so a rebuild of the same version number does not overwrite the file. Bump
+          # the version instead.
+          if curl -fsSL -o /dev/null "https://lumi.abdulrahman-s-darwish.workers.dev/lumi-$VERSION.apk"; then
+            echo "lumi-$VERSION.apk is already published; keeping those exact bytes"
+            if [ -f "web/public/lumi-$VERSION.apk" ]; then rm -f "web/public/lumi-$VERSION.apk"; fi
+            curl -fsSL "https://lumi.abdulrahman-s-darwish.workers.dev/lumi-$VERSION.apk" -o "web/public/lumi-$VERSION.apk"
+            curl -fsSL "https://lumi.abdulrahman-s-darwish.workers.dev/lumi-$VERSION.apk.sha256" -o "web/public/lumi-$VERSION.apk.sha256" || true
+          else
+            cp "app/build/outputs/apk/release/lumi-$VERSION.apk" "web/public/lumi-$VERSION.apk"
+            cp "app/build/outputs/apk/release/lumi-$VERSION.apk.sha256" "web/public/lumi-$VERSION.apk.sha256"
+          fi
+          sed -i "s|href=\"lumi-[0-9.]*\.apk\"|href=\"lumi-$VERSION.apk\"|g" web/public/index.html
+          sed -i "s|Version [0-9][0-9.]*|Version $VERSION|g" web/public/index.html
+          # The Arabic line says "الإصدار", not "Version", so the English pattern left it on the
+          # old number and the Arabic page advertised a version that was not the one behind the
+          # button. Both languages move together now.
+          sed -i "s|الإصدار [0-9][0-9.]*|الإصدار $VERSION|g" web/public/index.html
+          grep -o "lumi-[0-9.]*\.apk" web/public/index.html | sort -u
+          cd web
+          wrangler deploy --config wrangler.toml
+
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Maven Central answers 429 when the same account resolves the same artifacts from
+      # several runs at once. Keeping the resolved cache between runs means the second run
+      # does not have to ask again.
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Write the Firebase config from the repository secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.LUMI_GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+      # The render tests need one big runtime jar that Robolectric fetches from Maven Central.
+      # Repeated runs got HTTP 429 from it, which failed the job on something that is not the
+      # app's fault, so the jar is cached between runs and fetched with retries when it is absent.
+      - name: Cache the Robolectric runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-14-10818077-i7
+      - name: Fetch the Robolectric runtime if it is not cached
+        run: |
+          set -e
+          dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
+          mkdir -p "$dir"
+          jar="$dir/android-all-instrumented-14-robolectric-10818077-i7.jar"
+          if [ ! -s "$jar" ]; then
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --retry 5 --retry-delay 10 -o "$jar" "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar"; then
+                break
+              fi
+              echo "attempt $attempt failed, waiting"
+              sleep 30
+            done
+          fi
+          ls -l "$jar"
+      - name: Render the screens on the JVM (Roborazzi, no emulator)
+        run: ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lumi-screenshots
+          path: |
+            app/build/screenshots/*.png
+            app/build/outputs/roborazzi/*.png
+            app/build/reports/tests/**
+          if-no-files-found: warn

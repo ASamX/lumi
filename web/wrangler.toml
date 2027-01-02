@@ -1,0 +1,11 @@
+name = "lumi"
+main = "worker.js"
+compatibility_date = "2026-12-30"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Workers AI for Lumi's optional replies. Free plan: 10,000 Neurons a day, then it fails.
+[ai]
+binding = "AI"

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumi</string>
+    <string name="overlay_channel_name">Lumi outside the app</string>
+    <string name="overlay_channel_description">Keeps Lumi\'s robot on screen on your period days. Quiet, and you can turn it off in the app.</string>
+    <string name="overlay_notification_title">Lumi is with you</string>
+    <string name="overlay_notification_text">Tap Lumi in the app to turn this off.</string>
+    <string name="checkin_channel_name">Lumi check-ins</string>
+    <string name="checkin_channel_description">The times Lumi says hello and asks how you are.</string>
+    <string name="checkin_notification_title">Lumi</string>
+    <string name="checkin_notification_private">Just checking on you. Tap to talk.</string>
+</resources>

@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Lumi: every record belongs to one account and only that account may read or write it.
+// Nothing is public, nothing is shared between accounts, and nothing is readable without
+// being signed in.
+//
+// What is stored here (see docs/sync-decisions.md):
+//   users/{uid}                profile: display name, photo reference, preferences
+//   users/{uid}/cycles/{id}    cycle entries and cycle settings
+//   users/{uid}/checkIns/{id}  the mood she picked, per day
+//
+// What is deliberately NOT here: journal entries and free-text check-in notes. They stay
+// on the phone, encrypted with a key that never leaves it, so there is no rule to write
+// for them and no way for another account to read them from this database.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, write: if owns(userId);
+
+      match /cycles/{docId} {
+        allow read, write: if owns(userId);
+      }
+
+      match /checkIns/{docId} {
+        allow read, write: if owns(userId);
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

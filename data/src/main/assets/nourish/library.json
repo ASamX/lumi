@@ -1,0 +1,144 @@
+{
+  "items": [
+    {
+      "id": "ginger_tea",
+      "kind": "DRINK",
+      "nameEn": "Ginger tea",
+      "nameAr": "شاي زنجبيل",
+      "whyEn": "A warm cup to hold, with a sharp taste of its own.",
+      "whyAr": "كوب دافي تمسكيه، وطعمه حرّاق شوية.",
+      "quantityEn": "1 cup",
+      "quantityAr": "كوباية"
+    },
+    {
+      "id": "chamomile_tea",
+      "kind": "DRINK",
+      "nameEn": "Chamomile tea",
+      "nameAr": "شاي بابونج",
+      "whyEn": "A soft, light cup for the evening.",
+      "whyAr": "كوب خفيف وهادي للمسا.",
+      "quantityEn": "1 cup",
+      "quantityAr": "كوباية"
+    },
+    {
+      "id": "mint_tea",
+      "kind": "DRINK",
+      "nameEn": "Mint tea",
+      "nameAr": "شاي نعناع",
+      "whyEn": "Fresh and light, and quick to make.",
+      "whyAr": "منعّش وخفيف، وبيتعمل بسرعة.",
+      "quantityEn": "1 cup",
+      "quantityAr": "كوباية"
+    },
+    {
+      "id": "warm_milk_honey",
+      "kind": "DRINK",
+      "nameEn": "Warm milk with honey",
+      "nameAr": "لبن دافي بالعسل",
+      "whyEn": "Warm milk with a little sweetness, for the end of the day.",
+      "whyAr": "لبن دافي بشوية حلاوة، لآخر اليوم.",
+      "quantityEn": "1 glass (200 ml)",
+      "quantityAr": "كوباية (٢٠٠ مل)"
+    },
+    {
+      "id": "lemon_water",
+      "kind": "DRINK",
+      "nameEn": "Lemon water",
+      "nameAr": "مية بليمون",
+      "whyEn": "Cold water with lemon, when plain water feels boring.",
+      "whyAr": "مية ساقعة بليمون، لما المية لوحدها تبقى مملة.",
+      "quantityEn": "1 glass (250 ml)",
+      "quantityAr": "كوباية (٢٥٠ مل)"
+    },
+    {
+      "id": "hibiscus",
+      "kind": "DRINK",
+      "nameEn": "Hibiscus (karkade)",
+      "nameAr": "كركديه",
+      "whyEn": "Deep red and a little sour, and it counts towards what you drink in a day.",
+      "whyAr": "أحمر غامق وحامض شوية، وبيتحسب ضمن اللي بتشربيه في اليوم.",
+      "quantityEn": "1 glass (250 ml)",
+      "quantityAr": "كوباية (٢٥٠ مل)"
+    },
+    {
+      "id": "dark_chocolate",
+      "kind": "FOOD",
+      "nameEn": "Dark chocolate",
+      "nameAr": "شوكولاتة دارك",
+      "whyEn": "Two squares of dark chocolate, eaten slowly.",
+      "whyAr": "مربعين شوكولاتة دارك، تتاكل على مهل.",
+      "quantityEn": "2 squares (20 g)",
+      "quantityAr": "مربعين (٢٠ جم)"
+    },
+    {
+      "id": "banana",
+      "kind": "FOOD",
+      "nameEn": "Banana",
+      "nameAr": "موزة",
+      "whyEn": "A banana, peeled and eaten.",
+      "whyAr": "موزة، تتقشر وتتكل.",
+      "quantityEn": "1 medium",
+      "quantityAr": "واحدة وسط"
+    },
+    {
+      "id": "dates",
+      "kind": "FOOD",
+      "nameEn": "Dates",
+      "nameAr": "بلح",
+      "whyEn": "Three dates, sweet and soft, ready without any making.",
+      "whyAr": "تلات حبات بلح، حلوين وطريين، جاهزين من غير أي تحضير.",
+      "quantityEn": "3 dates",
+      "quantityAr": "٣ حبات"
+    },
+    {
+      "id": "almonds",
+      "kind": "FOOD",
+      "nameEn": "Almonds",
+      "nameAr": "لوز",
+      "whyEn": "A small handful of almonds in a bowl.",
+      "whyAr": "حفنة لوز صغيرة في طبق.",
+      "quantityEn": "1 small handful (25 g)",
+      "quantityAr": "حفنة صغيرة (٢٥ جم)"
+    },
+    {
+      "id": "lentil_soup",
+      "kind": "FOOD",
+      "nameEn": "Lentil soup",
+      "nameAr": "شوربة عدس",
+      "whyEn": "A thick warm bowl with cumin and lemon.",
+      "whyAr": "طبق سخن وتخين بالكمون والليمون.",
+      "quantityEn": "1 bowl (300 ml)",
+      "quantityAr": "طبق (٣٠٠ مل)"
+    },
+    {
+      "id": "yoghurt_honey",
+      "kind": "FOOD",
+      "nameEn": "Yoghurt with honey",
+      "nameAr": "زبادي بعسل",
+      "whyEn": "Cold yoghurt with a spoon of honey.",
+      "whyAr": "زبادي ساقع بمعلقة عسل.",
+      "quantityEn": "1 cup (150 g)",
+      "quantityAr": "كوباية (١٥٠ جم)"
+    },
+    {
+      "id": "oats",
+      "kind": "FOOD",
+      "nameEn": "Oats",
+      "nameAr": "شوفان",
+      "whyEn": "A soft bowl of oats with dates in it.",
+      "whyAr": "طبق شوفان طري وفيه بلح.",
+      "quantityEn": "1 bowl (40 g dry)",
+      "quantityAr": "طبق (٤٠ جم ناشف)"
+    },
+    {
+      "id": "eggs",
+      "kind": "FOOD",
+      "nameEn": "Boiled eggs",
+      "nameAr": "بيض مسلوق",
+      "whyEn": "Two boiled eggs and bread, and breakfast is done.",
+      "whyAr": "بيضتين مسلوقين وعيش، والفطار يخلص.",
+      "quantityEn": "2 eggs",
+      "quantityAr": "بيضتين"
+    }
+  ]
+}

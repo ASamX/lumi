@@ -1,0 +1,153 @@
+package com.lumi.data.auth
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.lumi.domain.auth.AuthError
+import com.lumi.domain.auth.AuthException
+import com.lumi.domain.auth.AuthRepository
+import com.lumi.domain.auth.AuthUser
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class FirebaseAuthRepository @Inject constructor(
+    private val auth: FirebaseAuth,
+    private val firestore: FirebaseFirestore,
+    private val localWipe: com.lumi.data.local.LocalDataWiper
+) : AuthRepository {
+
+    /** Bumped when we ask the server again, so the flow re-reads the account. */
+    private val refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override val currentUser: Flow<AuthUser?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { instance ->
+            trySend(instance.currentUser?.toDomain())
+        }
+        auth.addAuthStateListener(listener)
+        // A reload does not always reach the auth-state listener, so the refresh pushes the
+        // fresh account through the same flow itself. Without this an email confirmed in the
+        // mail app would leave her looking at the same screen until she restarted the app.
+        val refresher = launch { refreshTrigger.collect { trySend(auth.currentUser?.toDomain()) } }
+        awaitClose {
+            refresher.cancel()
+            auth.removeAuthStateListener(listener)
+        }
+    }
+
+    override suspend fun refreshUser() {
+        runAuth { auth.currentUser?.reload()?.await() }
+        refreshTrigger.tryEmit(Unit)
+    }
+
+    override suspend fun signUp(email: String, password: String, name: String, consentVersion: String) {
+        runAuth {
+            val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            val user = result.user ?: throw AuthException(AuthError.UNKNOWN)
+            val cleanName = name.trim()
+            if (cleanName.isNotEmpty()) {
+                user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(cleanName).build()).await()
+                firestore.collection("users").document(user.uid).set(
+                    mapOf(
+                        "name" to cleanName,
+                        "email" to email.trim(),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "privacyConsentVersion" to consentVersion,
+                        "privacyConsentAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                firestore.collection("users").document(user.uid).set(
+                    mapOf(
+                        "email" to email.trim(),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "privacyConsentVersion" to consentVersion,
+                        "privacyConsentAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            user.sendEmailVerification().await()
+        }
+    }
+
+    override suspend fun signIn(email: String, password: String) {
+        runAuth { auth.signInWithEmailAndPassword(email.trim(), password).await() }
+    }
+
+    override suspend fun sendPasswordReset(email: String) {
+        runAuth { auth.sendPasswordResetEmail(email.trim()).await() }
+    }
+
+    override suspend fun sendVerificationEmail() {
+        runAuth { auth.currentUser?.sendEmailVerification()?.await() }
+    }
+
+    override suspend fun signOut() {
+        auth.signOut()
+    }
+
+    override suspend fun deleteAccount() {
+        val user = auth.currentUser ?: throw AuthException(AuthError.UNKNOWN)
+        val uid = user.uid
+        // The auth user goes first. Firebase refuses this when the sign-in is old, and that
+        // refusal happens before anything has been removed, which is the only way to keep the
+        // promise that a failure leaves her account whole.
+        runAuth { user.delete().await() }
+        // From here the identity is gone, so the rest is cleanup: the server records, then the
+        // phone. Both are attempted even if the first one fails, and a failure is reported.
+        var cleanupError: Throwable? = null
+        runCatching { firestore.collection("users").document(uid).delete().await() }
+            .onFailure { cleanupError = it }
+        runCatching { localWipe.clearEverything() }
+            .onFailure { cleanupError = cleanupError ?: it }
+        // The identity is already deleted here. Reporting this as a network error would tell
+        // her the account is unchanged, which would be false.
+        cleanupError?.let { throw AuthException(AuthError.DELETION_INCOMPLETE, it) }
+    }
+
+    private inline fun runAuth(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: FirebaseAuthUserCollisionException) {
+            throw AuthException(AuthError.EMAIL_IN_USE, e)
+        } catch (e: FirebaseAuthWeakPasswordException) {
+            throw AuthException(AuthError.WEAK_PASSWORD, e)
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            throw AuthException(AuthError.WRONG_PASSWORD, e)
+        } catch (e: FirebaseAuthInvalidUserException) {
+            throw AuthException(AuthError.WRONG_PASSWORD, e)
+        } catch (e: IOException) {
+            throw AuthException(AuthError.NETWORK, e)
+        } catch (e: com.google.firebase.FirebaseNetworkException) {
+            throw AuthException(AuthError.NETWORK, e)
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            val code = e.errorCode
+            throw when {
+                code.contains("too-many-requests") -> AuthException(AuthError.TOO_MANY_ATTEMPTS, e)
+                code.contains("requires-recent-login") -> AuthException(AuthError.REAUTH_REQUIRED, e)
+                code.contains("email") -> AuthException(AuthError.INVALID_EMAIL, e)
+                else -> AuthException(AuthError.UNKNOWN, e)
+            }
+        }
+    }
+
+    private fun FirebaseUser.toDomain(): AuthUser = AuthUser(
+        uid = uid,
+        email = email.orEmpty(),
+        displayName = displayName,
+        emailVerified = isEmailVerified
+    )
+}
