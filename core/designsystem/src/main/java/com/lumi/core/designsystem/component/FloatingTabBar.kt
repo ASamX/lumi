@@ -60,7 +60,7 @@ data class FloatingTab(
 private val MinPill = 62.dp      // the bar's own height at a normal font scale
 private val MaxPill = 68.dp      // it is allowed to grow with large text, and no further
 private val SideMargin = 16.dp
-private val InnerPad = 24.dp     // keeps every tab clear of the bar's rounded ends
+private val InnerPad = 20.dp     // keeps every tab clear of the bar's rounded ends
 private val OutlineWidth = 1.5.dp
 private val BottomGap = 10.dp    // clearance above the system gesture or navigation area
 private val IconSize = 24.dp
