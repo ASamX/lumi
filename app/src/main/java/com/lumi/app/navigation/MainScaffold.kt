@@ -1,5 +1,8 @@
 package com.lumi.app.navigation
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -67,7 +70,8 @@ private enum class Tab(
     HOME("home", com.lumi.core.designsystem.component.TabHomeOutline, com.lumi.core.designsystem.component.TabHomeFilled),
     CYCLE("cycle", com.lumi.core.designsystem.component.TabCycleOutline, com.lumi.core.designsystem.component.TabCycleFilled),
     NOURISH("nourish", com.lumi.core.designsystem.component.TabNourishOutline, com.lumi.core.designsystem.component.TabNourishFilled),
-    CARE("care", com.lumi.core.designsystem.component.TabCareOutline, com.lumi.core.designsystem.component.TabCareFilled),
+    // Care keeps the stock glyph it had before; the other four are drawn in the design system.
+    CARE("care", Icons.Outlined.Spa, Icons.Filled.Spa),
     // The Lumi tab draws the app's own robot character, so it carries no glyph of its own.
     LUMI("lumi", null, null)
 }

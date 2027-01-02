@@ -133,33 +133,3 @@ val TabNourishFilled: ImageVector by lazy {
         )
     )
 }
-
-private const val SPROUT_STEM = "M12 20.2 V11.7"
-private const val SPROUT_LEFT =
-    "M12 11.7 C12 8.4 9.5 5.9 5.7 5.4 C5.5 9.6 8.2 11.7 12 11.7 Z"
-private const val SPROUT_RIGHT =
-    "M12 11.7 C12 8.4 14.5 5.9 18.3 5.4 C18.5 9.6 15.8 11.7 12 11.7 Z"
-
-/** A sprout: a stem with one broad leaf on each side, meeting it at the same point. */
-val TabCareOutline: ImageVector by lazy {
-    glyph(
-        "TabCareOutline",
-        listOf(
-            Spec(SPROUT_STEM, stroked = true),
-            Spec(SPROUT_LEFT, stroked = true),
-            Spec(SPROUT_RIGHT, stroked = true)
-        )
-    )
-}
-
-/** The same sprout with both leaves filled. */
-val TabCareFilled: ImageVector by lazy {
-    glyph(
-        "TabCareFilled",
-        listOf(
-            Spec(SPROUT_STEM, stroked = true, width = 1.9f),
-            Spec(SPROUT_LEFT, filled = true),
-            Spec(SPROUT_RIGHT, filled = true)
-        )
-    )
-}
