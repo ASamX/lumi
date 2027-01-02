@@ -52,6 +52,8 @@ class SharedPreferencesCopyTest {
         val repo = PreferencesRepositoryImpl(dataSource, NoOpCloudSync, CryptoManager())
         // The eager copy is made when the repository is built; everything after this is per change.
         withTimeout(10_000) { repo.observe().first() }
+        // Let the first copy settle before counting, so the count is the change and nothing else.
+        kotlinx.coroutines.delay(400)
         val before = repo.conversions
 
         val readers = (1..5).map { async { repo.observe().first { it.lastTab == "cycle" } } }
