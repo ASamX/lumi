@@ -72,10 +72,17 @@ private val IconLabelGap = 4.dp
 private val LabelLine = 16.sp
 private val GlowRoom = 26.dp     // room under the bar for its shadow and the soft glow to show
 private val CapsuleTintLight = 0.18f
-private val CapsuleTintDark = 0.26f  // the same tint reads dimmer on the night surface
-private val GlowTintLight = 0.24f
-private val GlowTintDark = 0.30f
 private val CapsuleCorner = 20.dp
+
+// The night palette is the one taken from the reference image, so it is exact rather than themed.
+private val NightBarFill = Color(0xFF211A2D)
+private val NightOutline = Color(0xFF6B588A)
+private val NightViolet = Color(0xFFC4B5FD)
+private val NightInactive = Color(0xFFD0C9DE)
+private const val NightOutlineAlpha = 0.38f
+private const val NightCapsuleAlpha = 0.26f
+private const val NightInactiveAlpha = 0.75f
+private const val NightGlowAlpha = 0.24f
 
 /**
  * The floating bar.
@@ -126,15 +133,21 @@ fun LumiFloatingBar(
         .coerceIn(MinPill, MaxPill)
     val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    // Two palettes: the reference's exact night values, and the app's own colours in daylight,
+    // where a dark fill and a pale violet would fight the page.
+    val night = colours.surface.luminance() < 0.5f
+    val barFill = if (night) NightBarFill else colours.surface
+    val outlineColor = if (night) NightOutline.copy(alpha = NightOutlineAlpha) else colours.outlineVariant.copy(alpha = 0.38f)
+    val capsuleColor = if (night) NightViolet.copy(alpha = NightCapsuleAlpha) else colours.primary.copy(alpha = CapsuleTintLight)
+    val activeTint = if (night) NightViolet else colours.primary
+    val inactiveTint = if (night) NightInactive.copy(alpha = NightInactiveAlpha) else colours.onSurfaceVariant
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = SideMargin, end = SideMargin, bottom = systemBottom + BottomGap)
             .height(GlowRoom + pill)
     ) {
-        val nightSurface = colours.surface.luminance() < 0.5f
-        val glowTint = if (nightSurface) GlowTintDark else GlowTintLight
-
         Canvas(modifier = Modifier.fillMaxSize()) {
             val innerLeft = InnerPad.toPx()
             val itemWidth = (size.width - innerLeft * 2) / tabs.size
@@ -143,7 +156,6 @@ fun LumiFloatingBar(
             val top = 0f
             val bottom = pill.toPx()
             val radius = pill.toPx() / 2f
-            val purple = colours.primary
 
             val pillPath = Path().apply {
                 addRoundRect(
@@ -153,30 +165,33 @@ fun LumiFloatingBar(
                     )
                 )
             }
-            // The glow first, so the bar itself covers its middle and only the spill shows: it
-            // sits low and to the left, under the bar's bottom-left corner.
-            val glowCentre = Offset(size.width * 0.14f, size.height * 0.88f)
-            val glowRadius = minOf(size.width, size.height) * 0.65f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        purple.copy(alpha = glowTint),
-                        purple.copy(alpha = glowTint * 0.55f),
-                        purple.copy(alpha = glowTint * 0.18f),
-                        Color.Transparent
+            // The glow is a night-only cue: a purple haze on a cream page reads as a smudge, so
+            // in daylight there is none at all. It sits low and to the left, behind the bar, so
+            // only the spill shows.
+            if (night) {
+                val glowCentre = Offset(size.width * 0.14f, size.height * 0.88f)
+                val glowRadius = minOf(size.width, size.height) * 0.65f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            NightViolet.copy(alpha = NightGlowAlpha),
+                            NightViolet.copy(alpha = NightGlowAlpha * 0.55f),
+                            NightViolet.copy(alpha = NightGlowAlpha * 0.18f),
+                            Color.Transparent
+                        ),
+                        stops = listOf(0f, 0.35f, 0.68f, 1f),
+                        center = glowCentre,
+                        radius = glowRadius
                     ),
-                    stops = listOf(0f, 0.35f, 0.68f, 1f),
-                    center = glowCentre,
-                    radius = glowRadius
-                ),
-                radius = glowRadius,
-                center = glowCentre
-            )
+                    radius = glowRadius,
+                    center = glowCentre
+                )
+            }
             listOf(6.dp.toPx() to 0.015f, 3.dp.toPx() to 0.022f, 1.5.dp.toPx() to 0.03f)
                 .forEach { (dy, alpha) ->
                     translate(top = dy) { drawPath(pillPath, color = Color.Black.copy(alpha = alpha)) }
                 }
-            drawPath(pillPath, color = colours.surface)
+            drawPath(pillPath, color = barFill)
 
             // The capsule wraps the icon and the word together, and it is the only thing that
             // moves. Its width follows the cell so the word stays inside it on a narrow phone.
@@ -192,14 +207,11 @@ fun LumiFloatingBar(
                     )
                 )
             }
-            // The same alpha reads much dimmer on the night surface, so it is lifted there to keep
-            // the capsule as visible as it is in daylight.
-            val tint = if (nightSurface) CapsuleTintDark else CapsuleTintLight
-            drawPath(capsule, color = purple.copy(alpha = tint))
+            drawPath(capsule, color = capsuleColor)
 
             drawPath(
                 pillPath,
-                color = colours.outlineVariant.copy(alpha = 0.38f),
+                color = outlineColor,
                 style = Stroke(width = OutlineWidth.toPx())
             )
         }
@@ -215,7 +227,7 @@ fun LumiFloatingBar(
                 val active = index == activeIndex
                 // Two cues only: the capsule over the tab, and its icon and word in Lumi's purple
                 // against the grey of the others.
-                val tint = if (active) colours.primary else colours.onSurfaceVariant
+                val tint = if (active) activeTint else inactiveTint
                 Column(
                     modifier = Modifier
                         .weight(1f)
